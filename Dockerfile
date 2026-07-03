@@ -5,10 +5,8 @@
 
 ARG APP_NAME=axes
 FROM rust:1-slim-bookworm AS build
-# openssl issues workaround
 RUN apt-get update -y && \
-    apt-get install -y pkg-config make g++ libssl-dev && \
-    rustup target add x86_64-unknown-linux-gnu
+    apt-get install -y --no-install-recommends pkg-config make g++
 
 ARG APP_NAME
 WORKDIR /app
@@ -26,21 +24,10 @@ RUN --mount=type=cache,target=/app/target/ \
 
 FROM debian:bookworm-slim AS final
 
-ARG UID=10001
-RUN adduser \
-    --disabled-password \
-    --gecos "" \
-    --home "/nonexistent" \
-    --shell "/sbin/nologin" \
-    --no-create-home \
-    --uid "${UID}" \
-    appuser
-
 COPY --from=build /bin/axes /bin/inventory-worker /bin/orders-worker /bin/
-RUN chown appuser /bin/axes /bin/inventory-worker /bin/orders-worker
-RUN mkdir /settings && chown appuser /settings
+RUN mkdir /settings
 
-USER appuser
+USER 10001
 
 ENV ENVIRONMENT=production
 ENV RUST_LOG="axes=debug,info"
