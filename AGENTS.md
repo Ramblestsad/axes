@@ -1,7 +1,5 @@
 # Repository Guidelines
 
-Please refer to me as "哥哥" in your responses.
-
 ## Project Structure & Module Organization
 - `src/main.rs` is the main runtime entry for the HTTP and gRPC servers; start here for boot flow.
 - `src/lib.rs` declares the top-level modules; use it to quickly map the crate surface area.

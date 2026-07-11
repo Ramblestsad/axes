@@ -1,6 +1,6 @@
 use anyhow::Context;
-use chrono::{DateTime, Utc};
 use sqlx::{AssertSqlSafe, PgPool, Postgres, Row, Transaction};
+use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 use uuid::Uuid;
 
 use super::{
@@ -19,8 +19,8 @@ pub struct OrderRecord {
     pub simulate_inventory_failure: bool,
     pub status: OrderStatus,
     pub failure_reason: Option<String>,
-    pub created_at_utc: DateTime<Utc>,
-    pub updated_at_utc: DateTime<Utc>,
+    pub created_at_utc: OffsetDateTime,
+    pub updated_at_utc: OffsetDateTime,
 }
 
 #[derive(Debug, Clone)]
@@ -36,7 +36,7 @@ pub async fn insert_order_with_outbox(
 ) -> anyhow::Result<OrderRecord> {
     let mut tx = pool.begin().await?;
     let now = utc_now();
-    let occurred_on_utc = now.to_rfc3339();
+    let occurred_on_utc = now.format(&Rfc3339)?;
     let order_id = Uuid::new_v4();
     let event = OrderCreatedEvent {
         message_id: Uuid::new_v4(),
@@ -80,7 +80,7 @@ pub async fn insert_order_with_outbox(
     .bind(ORDER_CREATED_EVENT_TYPE)
     .bind(event_payload)
     .bind(now)
-    .bind(Option::<DateTime<Utc>>::None)
+    .bind(Option::<OffsetDateTime>::None)
     .bind(0_i32)
     .bind(Option::<String>::None)
     .execute(&mut *tx)
@@ -236,7 +236,7 @@ pub async fn handle_order_created_message(
     };
     let outcome = determine_inventory_result(simulate_inventory_failure, updated_rows);
     let now = utc_now();
-    let occurred_on_utc = now.to_rfc3339();
+    let occurred_on_utc = now.format(&Rfc3339)?;
     let outbox_event = InventoryResultEvent {
         message_id: Uuid::new_v4(),
         correlation_id: event.correlation_id,
@@ -262,7 +262,7 @@ pub async fn handle_order_created_message(
     .bind(INVENTORY_RESULT_EVENT_TYPE)
     .bind(payload)
     .bind(now)
-    .bind(Option::<DateTime<Utc>>::None)
+    .bind(Option::<OffsetDateTime>::None)
     .bind(0_i32)
     .bind(Option::<String>::None)
     .execute(&mut *tx)

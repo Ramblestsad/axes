@@ -1,5 +1,5 @@
-use chrono::Utc;
 use serde_json::{Map, Number, Value, json};
+use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 use tracing::{
     Event, Level, Subscriber,
     field::{Field, Visit},
@@ -32,7 +32,8 @@ fn init_development_tracing_subscriber(
     env_filter: tracing_subscriber::EnvFilter,
     tracer: opentelemetry_sdk::trace::Tracer,
 ) {
-    let time_format = fmt::time::ChronoUtc::rfc_3339();
+    let offset = time::UtcOffset::current_local_offset().unwrap_or(time::UtcOffset::UTC);
+    let time_format = fmt::time::OffsetTime::new(offset, Rfc3339);
 
     tracing_subscriber::registry()
         .with(env_filter)
@@ -104,14 +105,14 @@ where
         }
 
         let (severity_number, severity_text) = severity(metadata.level());
-        let now = Utc::now();
+        let now = OffsetDateTime::now_utc();
         let timestamp = unix_time_nanos(now);
         let body = visitor.body.unwrap_or_else(|| metadata.name().to_string());
         let (trace_id, span_id) =
             current_trace_context().unwrap_or_else(|| (String::new(), String::new()));
 
         let payload = json!({
-            "timestamp": now.to_rfc3339(),
+            "timestamp": now.format(&Rfc3339).map_err(|_| std::fmt::Error)?,
             "time_unix_nano": timestamp,
             "observed_time_unix_nano": timestamp,
             "severity_number": severity_number,
@@ -218,8 +219,6 @@ fn severity(level: &Level) -> (u8, &'static str) {
     }
 }
 
-fn unix_time_nanos(now: chrono::DateTime<Utc>) -> String {
-    let seconds = i128::from(now.timestamp());
-    let nanos = i128::from(now.timestamp_subsec_nanos());
-    (seconds * 1_000_000_000 + nanos).to_string()
+fn unix_time_nanos(now: OffsetDateTime) -> String {
+    now.unix_timestamp_nanos().to_string()
 }
