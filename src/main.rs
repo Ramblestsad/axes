@@ -1,10 +1,12 @@
+use anyhow::Result;
+
 use axes::{
     route::route,
     utils::{gracefully_shutdown::shutdown_token, observability},
 };
 
 #[tokio::main]
-async fn main() -> Result<(), anyhow::Error> {
+async fn main() -> Result<()> {
     let observability = observability::init_observability();
 
     // server build
