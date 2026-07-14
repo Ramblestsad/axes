@@ -25,7 +25,6 @@ RUN --mount=type=cache,target=/app/target/ \
 FROM debian:bookworm-slim AS final
 
 COPY --from=build /bin/axes /bin/inventory-worker /bin/orders-worker /bin/
-RUN mkdir /settings
 
 USER 10001
 

@@ -21,26 +21,19 @@ use tracing::{info, warn};
 
 #[tokio::main]
 async fn main() -> Result<(), anyhow::Error> {
+    dotenvy::dotenv().ok();
     let observability = observability::init_observability();
     let config = AppConfig::new().context("failed to load app config")?;
     // Worker keeps using the primary because outbox/inbox processing needs strong consistency.
-    let pg_url = config
-        .pg
-        .required_write_url()
-        .context("Postgres write URL not found, check settings.")?;
-    let redis_url = config
-        .redis
-        .url
-        .context("Redis URL not found, check settings.")?;
     let pool = PgPoolOptions::new()
         .max_connections(5)
         .acquire_timeout(Duration::from_secs(3))
-        .connect(pg_url)
+        .connect(&config.pg.write_url)
         .await
         .context("failed to connect postgres for inventory worker")?;
     let pool = Arc::new(pool);
     let redis_client =
-        Arc::new(redis::Client::open(redis_url).context("failed to create redis client")?);
+        Arc::new(redis::Client::open(config.redis.url).context("failed to create redis client")?);
     let kafka = KafkaSettings::from_env();
     let producer = build_producer(&kafka)?;
     let consumer = build_consumer(&kafka, INVENTORY_WORKER_CONSUMER, &kafka.order_created_topic)?;

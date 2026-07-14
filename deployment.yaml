@@ -19,6 +19,9 @@ spec:
         - name: axes # 容器的名字，必须在 Pod 内唯一
           image: axes:latest # 本地 build 的镜像名
           imagePullPolicy: IfNotPresent
+          envFrom:
+            - secretRef:
+                name: axes-production-config
           env:
             - name: ENVIRONMENT
               value: "production"
@@ -31,11 +34,6 @@ spec:
               containerPort: 7878 # 容器内部暴露 HTTP 端口
             - name: grpc
               containerPort: 50051 # 容器内部暴露 gRPC 端口
-          volumeMounts:
-            - name: axes-production-config
-              mountPath: /settings/production.toml
-              subPath: production.toml
-              readOnly: true
           resources:
             requests:
               cpu: '100m' # 最少要给 0.1 CPU
@@ -43,10 +41,6 @@ spec:
             # limits:
             #   cpu:    "500m"              # 最多只能用到 0.5 CPU
             #   memory: "1G"                # 最多只能用到 1GB 内存
-      volumes:
-        - name: axes-production-config
-          secret:
-            secretName: axes-production-config
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -70,6 +64,9 @@ spec:
           image: axes:latest
           imagePullPolicy: IfNotPresent
           command: ["/bin/orders-worker"]
+          envFrom:
+            - secretRef:
+                name: axes-production-config
           env:
             - name: ENVIRONMENT
               value: "production"
@@ -79,19 +76,10 @@ spec:
               value: "orders.created.v1"
             - name: AXES_KAFKA_INVENTORY_RESULT_TOPIC
               value: "inventory.result.v1"
-          volumeMounts:
-            - name: axes-production-config
-              mountPath: /settings/production.toml
-              subPath: production.toml
-              readOnly: true
           resources:
             requests:
               cpu: '100m'
               memory: '128Mi'
-      volumes:
-        - name: axes-production-config
-          secret:
-            secretName: axes-production-config
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -115,6 +103,9 @@ spec:
           image: axes:latest
           imagePullPolicy: IfNotPresent
           command: ["/bin/inventory-worker"]
+          envFrom:
+            - secretRef:
+                name: axes-production-config
           env:
             - name: ENVIRONMENT
               value: "production"
@@ -124,16 +115,7 @@ spec:
               value: "orders.created.v1"
             - name: AXES_KAFKA_INVENTORY_RESULT_TOPIC
               value: "inventory.result.v1"
-          volumeMounts:
-            - name: axes-production-config
-              mountPath: /settings/production.toml
-              subPath: production.toml
-              readOnly: true
           resources:
             requests:
               cpu: '100m'
               memory: '128Mi'
-      volumes:
-        - name: axes-production-config
-          secret:
-            secretName: axes-production-config

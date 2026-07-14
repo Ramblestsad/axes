@@ -4,7 +4,7 @@ use ::redis::Client;
 use axum::{
     Json, Router,
     extract::Request,
-    http::StatusCode,
+    http::{HeaderValue, StatusCode},
     middleware,
     middleware::Next,
     response::{IntoResponse, Response},
@@ -12,7 +12,7 @@ use axum::{
 };
 use serde_json::json;
 use sqlx::postgres::PgPool;
-use tower_http::cors::{Any, CorsLayer};
+use tower_http::cors::{AllowOrigin, Any, CorsLayer};
 
 use crate::{
     db::connect_pool,
@@ -30,17 +30,17 @@ pub struct AppState {
 }
 
 pub async fn route() -> Result<Router, anyhow::Error> {
-    // config init
-    let cfg = config::AppConfig::new()
-        .expect("Configuration initialization failed, check pg .env settings.");
+    let cfg = config::AppConfig::new()?;
+    let allow_origin = match std::env::var("CORS_ALLOWED_ORIGIN") {
+        Ok(origin) => origin,
+        Err(std::env::VarError::NotPresent) => "*".to_string(),
+        Err(error) => return Err(error.into()),
+    };
 
-    // pg init
-    let (write_pg_url, read_pg_url) = cfg.pg.required_urls()?;
-    let redis_url = cfg.redis.url.expect("Redis URL not found, check settings.");
     // set up connection pool
-    let write_pool = connect_pool(write_pg_url, "write").await?;
-    let read_pool = connect_pool(read_pg_url, "read").await?;
-    let redis_client = Client::open(redis_url).expect("can't create redis client");
+    let write_pool = connect_pool(&cfg.pg.write_url, "write").await?;
+    let read_pool = connect_pool(&cfg.pg.read_url, "read").await?;
+    let redis_client = Client::open(cfg.redis.url)?;
 
     // app init
     Ok(Router::new()
@@ -69,14 +69,26 @@ pub async fn route() -> Result<Router, anyhow::Error> {
             )
                 .into_response()
         })) // 将 panic 转成 500
-        .layer(
-            CorsLayer::new()
-                .allow_origin(Any)
-                .allow_methods(Any)
-                .allow_headers(Any),
-        )
+        .layer(cors_layer(&allow_origin)?)
         .layer(middleware::from_fn(auth::auth))
         .layer(middleware::from_fn(observability::http_observability)))
+}
+
+fn cors_layer(origin: &str) -> anyhow::Result<CorsLayer> {
+    let origin = if origin == "*" {
+        AllowOrigin::any()
+    } else {
+        AllowOrigin::exact(
+            origin
+                .parse::<HeaderValue>()
+                .map_err(|error| anyhow::anyhow!("invalid CORS_ALLOWED_ORIGIN: {error}"))?,
+        )
+    };
+
+    Ok(CorsLayer::new()
+        .allow_origin(origin)
+        .allow_methods(Any)
+        .allow_headers(Any))
 }
 
 async fn global_405(req: Request, next: Next) -> Response {
@@ -138,4 +150,41 @@ fn orders_router() -> Router<Arc<AppState>> {
 
 fn chat_router() -> Router<Arc<AppState>> {
     Router::new().route("/connect", get(chat::connect))
+}
+
+#[cfg(test)]
+mod tests {
+    use axum::{
+        Router,
+        body::Body,
+        http::{HeaderValue, Method, Request, header},
+        routing::get,
+    };
+    use tower::ServiceExt;
+
+    use super::cors_layer;
+
+    #[tokio::test]
+    async fn cors_allows_the_configured_origin() {
+        let app = Router::new()
+            .route("/", get(|| async {}))
+            .layer(cors_layer("https://example.com").expect("origin should be valid"));
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .method(Method::OPTIONS)
+                    .uri("/")
+                    .header(header::ORIGIN, "https://example.com")
+                    .header(header::ACCESS_CONTROL_REQUEST_METHOD, Method::GET.as_str())
+                    .body(Body::empty())
+                    .expect("request should be valid"),
+            )
+            .await
+            .expect("request should succeed");
+
+        assert_eq!(
+            response.headers().get(header::ACCESS_CONTROL_ALLOW_ORIGIN),
+            Some(&HeaderValue::from_static("https://example.com"))
+        );
+    }
 }

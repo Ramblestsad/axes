@@ -8,7 +8,7 @@
 - `src/orders/` and `src/bin/` contain worker-related logic and standalone binaries.
 - `src/utils/observability/` contains logging, tracing, metrics, and OTLP setup; preserve existing patterns here.
 - `src/tests/` contains integration-style module tests grouped by domain.
-- `settings/` holds environment config templates; runtime config loads `./settings/<ENVIRONMENT>.toml`.
+- `.env.example` documents runtime environment variables; local binaries load `.env`.
 - `deployment.yaml`, `service.yaml`, and `Dockerfile` are for container and Kubernetes deployment.
 
 ## Build, Test, and Development Commands
@@ -19,7 +19,7 @@
 - `cargo run --bin orders-worker`: run the orders worker binary.
 - `cargo test`: run the test suite.
 - `cargo test <filter>`: run the narrowest relevant tests first.
-- `ENVIRONMENT=development cargo run`: use `settings/development.toml`.
+- `cp .env.example .env`: create local configuration before running the app.
 
 ## Coding Style & Naming Conventions
 - Rust formatting is enforced via `rustfmt.toml` (max width 100, grouped imports).
@@ -53,14 +53,14 @@
 - No formal coverage threshold is defined yet.
 - For behavior changes, run the narrowest relevant test filter first, then broaden only as needed.
 - For handler or route changes, prefer updating or adding the closest domain tests in `src/tests/`.
-- For config, startup, or wiring changes, run `ENVIRONMENT=development cargo run` when practical.
+- For config, startup, or wiring changes, run `cargo run` with a populated `.env` when practical.
 - If you could not run a relevant verification command, say so explicitly and explain why.
 
 ## Configuration & Environment
 - HTTP and gRPC listen addresses are configured via `AXES_HTTP_ADDR` and `AXES_GRPC_ADDR`.
   - Defaults: `0.0.0.0:5173` (HTTP) and `0.0.0.0:5273` (gRPC).
-- Config is loaded from `settings/<ENVIRONMENT>.toml` (see `settings/*.example.toml`).
-- Treat `settings/*.example.toml` as templates; avoid assuming secrets or machine-specific values live in the repo.
+- Local config is loaded from `.env`; deployed environments provide the same values as process environment variables.
+- Copy `.env.example` to `.env` and keep secrets out of tracked files.
 
 ## Response Expectations
 - Be concise, concrete, and action-oriented.

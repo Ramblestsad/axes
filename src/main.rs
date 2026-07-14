@@ -7,6 +7,7 @@ use axes::{
 
 #[tokio::main]
 async fn main() -> Result<()> {
+    dotenvy::dotenv().ok();
     let observability = observability::init_observability();
 
     // server build
