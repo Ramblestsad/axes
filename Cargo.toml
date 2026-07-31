@@ -47,7 +47,7 @@ tonic-prost = "0.14"
 prost = "0.14"
 
 sqlx = { version = "0.9", features = [ "runtime-tokio", "tls-rustls", "any", "postgres", "uuid", "time" ] }
-jsonwebtoken = { version = "10", features = ["rust_crypto"]}
+jsonwebtoken = { version = "11", features = ["rust_crypto"]}
 tower = { version = "0.5", features = ["util"] }
 tower-http = { version = "0.7", features = ["trace", "cors", "fs", "catch-panic"] }
 serde = { version = "1", features = ["derive"] }
