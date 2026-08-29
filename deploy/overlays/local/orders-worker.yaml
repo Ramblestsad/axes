@@ -1,0 +1,13 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders-worker
+# yaml-language-server-disable Missing property "selector"
+spec:
+  template:
+    spec:
+      containers:
+        - name: orders-worker
+          env:
+            - name: AXES_KAFKA_BROKERS
+              value: host.docker.internal:9092
