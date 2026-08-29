@@ -16,10 +16,12 @@ spec:
         - name: orders-worker
           image: axes-orders-worker:dev
           imagePullPolicy: IfNotPresent
-          envFrom:
-            - secretRef:
-                name: axes-production-config
           env:
+            - name: DATABASE_WRITE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: axes-orders-config
+                  key: DATABASE_WRITE_URL
             - name: AXES_KAFKA_BROKERS
               value: kafka:9092
             - name: AXES_KAFKA_ORDER_CREATED_TOPIC

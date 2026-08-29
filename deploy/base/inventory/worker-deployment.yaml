@@ -16,10 +16,17 @@ spec:
         - name: inventory-worker
           image: axes-inventory-worker:dev
           imagePullPolicy: IfNotPresent
-          envFrom:
-            - secretRef:
-                name: axes-production-config
           env:
+            - name: DATABASE_WRITE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: axes-inventory-config
+                  key: DATABASE_WRITE_URL
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: axes-inventory-config
+                  key: REDIS_URL
             - name: AXES_KAFKA_BROKERS
               value: kafka:9092
             - name: AXES_KAFKA_ORDER_CREATED_TOPIC

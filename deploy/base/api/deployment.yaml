@@ -16,10 +16,27 @@ spec:
         - name: axes-api
           image: axes-api:dev
           imagePullPolicy: IfNotPresent
-          envFrom:
-            - secretRef:
-                name: axes-production-config
           env:
+            - name: DATABASE_WRITE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: axes-api-config
+                  key: DATABASE_WRITE_URL
+            - name: DATABASE_READ_URL
+              valueFrom:
+                secretKeyRef:
+                  name: axes-api-config
+                  key: DATABASE_READ_URL
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: axes-api-config
+                  key: REDIS_URL
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: axes-api-config
+                  key: JWT_SECRET
             - name: AXES_HTTP_ADDR
               value: 0.0.0.0:7878
             - name: AXES_GRPC_ADDR

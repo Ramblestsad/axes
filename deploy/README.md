@@ -45,8 +45,10 @@ Redis       host.docker.internal:6379
 Kafka       host.docker.internal:9092
 ```
 
-Create the ignored local Secret, then update it if the database credentials, database
-name, or published ports are different. A read replica can use a second PostgreSQL port.
+Create the ignored local Secret file, then update it if the database credentials,
+database name, or published ports are different. The file contains one Secret per service,
+and each Deployment imports only the keys it needs. A read replica can use a second
+PostgreSQL port.
 
 Build the four local images and apply the application:
 

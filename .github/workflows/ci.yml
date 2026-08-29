@@ -73,4 +73,4 @@ jobs:
         uses: azure/setup-kubectl@v4
 
       - name: Render manifests
-        run: kubectl kustomize deploy > /tmp/axes-manifests.yaml
+        run: kubectl kustomize deploy/overlays/local > /tmp/axes-manifests.yaml

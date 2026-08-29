@@ -16,10 +16,17 @@ spec:
         - name: orders-api
           image: axes-orders-api:dev
           imagePullPolicy: IfNotPresent
-          envFrom:
-            - secretRef:
-                name: axes-production-config
           env:
+            - name: DATABASE_WRITE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: axes-orders-config
+                  key: DATABASE_WRITE_URL
+            - name: DATABASE_READ_URL
+              valueFrom:
+                secretKeyRef:
+                  name: axes-orders-config
+                  key: DATABASE_READ_URL
             - name: ORDERS_HTTP_ADDR
               value: 0.0.0.0:8080
           ports:
