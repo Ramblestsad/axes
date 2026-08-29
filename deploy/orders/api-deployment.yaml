@@ -1,0 +1,31 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: orders-api
+  template:
+    metadata:
+      labels:
+        app: orders-api
+    spec:
+      containers:
+        - name: orders-api
+          image: axes-orders-api:dev
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - secretRef:
+                name: axes-production-config
+          env:
+            - name: ORDERS_HTTP_ADDR
+              value: 0.0.0.0:8080
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi

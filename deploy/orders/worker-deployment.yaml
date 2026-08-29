@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: orders-worker
+  template:
+    metadata:
+      labels:
+        app: orders-worker
+    spec:
+      containers:
+        - name: orders-worker
+          image: axes-orders-worker:dev
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - secretRef:
+                name: axes-production-config
+          env:
+            - name: AXES_KAFKA_BROKERS
+              value: kafka:9092
+            - name: AXES_KAFKA_ORDER_CREATED_TOPIC
+              value: orders.created.v1
+            - name: AXES_KAFKA_INVENTORY_RESULT_TOPIC
+              value: inventory.result.v1
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi

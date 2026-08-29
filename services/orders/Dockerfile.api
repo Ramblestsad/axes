@@ -1,0 +1,21 @@
+# syntax=docker/dockerfile:1
+
+FROM rust:1-slim-bookworm AS build
+RUN apt-get update -y && \
+    apt-get install -y --no-install-recommends pkg-config make g++
+WORKDIR /app
+ENV SQLX_OFFLINE=true
+COPY . .
+RUN --mount=type=cache,target=/app/target/ \
+    --mount=type=cache,target=/usr/local/cargo/registry/ \
+    cargo build --release --package axes-orders --bin orders-api && \
+    cp ./target/release/orders-api /bin/orders-api
+
+FROM debian:bookworm-slim
+USER 10001
+ENV ENVIRONMENT=production
+ENV RUST_LOG="axes_orders=debug,info"
+ENV ORDERS_HTTP_ADDR="0.0.0.0:8080"
+COPY --from=build /bin/orders-api /bin/orders-api
+EXPOSE 8080
+CMD ["/bin/orders-api"]

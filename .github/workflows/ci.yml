@@ -31,7 +31,46 @@ jobs:
         run: cargo fmt --all --check
 
       - name: Check
-        run: cargo check --all-targets
+        run: cargo check --workspace --all-targets
 
       - name: Test
-        run: cargo test --all-targets
+        run: cargo test --workspace --all-targets
+
+  containers:
+    name: Dockerfile (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - name: axes-api
+            dockerfile: services/api/Dockerfile
+          - name: orders-api
+            dockerfile: services/orders/Dockerfile.api
+          - name: orders-worker
+            dockerfile: services/orders/Dockerfile.worker
+          - name: inventory-worker
+            dockerfile: services/inventory/Dockerfile
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Check Dockerfile
+        run: docker buildx build --check -f "${{ matrix.dockerfile }}" .
+
+  manifests:
+    name: Kubernetes
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Render manifests
+        run: kubectl kustomize deploy > /tmp/axes-manifests.yaml

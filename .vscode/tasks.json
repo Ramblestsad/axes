@@ -3,41 +3,26 @@
   "tasks": [
     {
       "type": "cargo",
-      "command": "r",
-      "args": ["--bin", "axes"],
+      "command": "run",
+      "args": ["--package", "axes-api", "--bin", "axes-api"],
       "problemMatcher": ["$rustc"],
-      "label": "cargo run axes",
+      "label": "cargo run axes-api",
       "presentation": {
         "reveal": "always",
-        "panel": "new",
+        "panel": "dedicated",
         "focus": true
-      },
-      "env": {
-        "PG.USER": "melody",
-        "PG.PASSWORD": "5161",
-        "PG.DBNAME": "mydb",
-        "PG.PORT": "5432",
-        "PG.HOST": "127.0.0.1",
-        "PG.POOL.MAX_SIZE": "30"
-      },
-      "options": {
-        "cwd": "${workspaceFolder}"
       }
     },
     {
       "type": "cargo",
-      "command": "b",
-      "args": ["--bin", "axes"],
+      "command": "run",
+      "args": ["--package", "axes-orders", "--bin", "orders-api"],
       "problemMatcher": ["$rustc"],
-      "group": "build",
-      "label": "cargo build axes",
+      "label": "cargo run orders-api",
       "presentation": {
         "reveal": "always",
-        "panel": "new",
+        "panel": "dedicated",
         "focus": true
-      },
-      "options": {
-        "cwd": "${workspaceFolder}"
       }
     }
   ]

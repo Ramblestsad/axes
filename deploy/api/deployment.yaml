@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: axes-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: axes-api
+  template:
+    metadata:
+      labels:
+        app: axes-api
+    spec:
+      containers:
+        - name: axes-api
+          image: axes-api:dev
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - secretRef:
+                name: axes-production-config
+          env:
+            - name: AXES_HTTP_ADDR
+              value: 0.0.0.0:7878
+            - name: AXES_GRPC_ADDR
+              value: 0.0.0.0:50051
+          ports:
+            - name: http
+              containerPort: 7878
+            - name: grpc
+              containerPort: 50051
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi

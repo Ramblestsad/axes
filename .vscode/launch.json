@@ -1,91 +1,61 @@
 {
-  // Use IntelliSense to learn about possible attributes.
-  // Hover to view descriptions of existing attributes.
-  // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Debug executable 'orders-worker'",
+      "name": "Debug axes-api",
       "type": "lldb",
       "request": "launch",
       "cargo": {
-        "args": ["run", "--bin=orders-worker"]
+        "args": ["run", "--package=axes-api", "--bin=axes-api"]
       },
-      "args": [],
-      "env": {
-        "PG.USER": "melody",
-        "PG.PASSWORD": "5161",
-        "PG.DBNAME": "mydb",
-        "PG.PORT": "5432",
-        "PG.HOST": "localhost",
-        "PG.POOL.MAX_SIZE": "30"
-      }
+      "args": []
     },
     {
-      "name": "Debug executable 'inventory-worker'",
+      "name": "Debug orders-api",
       "type": "lldb",
       "request": "launch",
       "cargo": {
-        "args": ["run", "--bin=inventory-worker"]
+        "args": ["run", "--package=axes-orders", "--bin=orders-api"]
       },
-      "args": [],
-      "env": {
-        "PG.USER": "melody",
-        "PG.PASSWORD": "5161",
-        "PG.DBNAME": "mydb",
-        "PG.PORT": "5432",
-        "PG.HOST": "localhost",
-        "PG.POOL.MAX_SIZE": "30"
-      }
+      "args": []
     },
     {
-      "name": "Debug unit tests in library 'axes'",
+      "name": "Debug orders-worker",
       "type": "lldb",
       "request": "launch",
       "cargo": {
-        "args": ["test"]
+        "args": ["run", "--package=axes-orders", "--bin=orders-worker"]
       },
-      "env": {
-        "PG.USER": "melody",
-        "PG.PASSWORD": "5161",
-        "PG.DBNAME": "mydb",
-        "PG.PORT": "5432",
-        "PG.HOST": "localhost",
-        "PG.POOL.MAX_SIZE": "30"
-      }
+      "args": []
     },
     {
-      "name": "Debug unit tests in executable 'axes'",
+      "name": "Debug inventory-worker",
       "type": "lldb",
       "request": "launch",
       "cargo": {
-        "args": ["test", "--bin=axes"]
+        "args": ["run", "--package=axes-inventory", "--bin=inventory-worker"]
       },
-      "env": {
-        "PG.USER": "melody",
-        "PG.PASSWORD": "5161",
-        "PG.DBNAME": "mydb",
-        "PG.PORT": "5432",
-        "PG.HOST": "localhost",
-        "PG.POOL.MAX_SIZE": "30"
-      }
+      "args": []
     },
     {
-      "name": "Debug executable 'axes'",
+      "name": "Debug axes-api tests",
       "type": "lldb",
       "request": "launch",
       "cargo": {
-        "args": ["run", "--bin=axes"]
-      },
-      "args": [],
-      "env": {
-        "PG.USER": "melody",
-        "PG.PASSWORD": "5161",
-        "PG.DBNAME": "mydb",
-        "PG.PORT": "5432",
-        "PG.HOST": "localhost",
-        "PG.POOL.MAX_SIZE": "30"
+        "args": ["test", "--package=axes-api", "--lib", "--no-run"]
       }
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Debug all services",
+      "configurations": [
+        "Debug axes-api",
+        "Debug orders-api",
+        "Debug orders-worker",
+        "Debug inventory-worker"
+      ],
+      "stopAll": true
     }
   ]
 }

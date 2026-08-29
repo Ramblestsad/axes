@@ -1,0 +1,30 @@
+[package]
+name = "axes-orders"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "orders-api"
+path = "src/bin/orders-api.rs"
+
+[[bin]]
+name = "orders-worker"
+path = "src/bin/orders-worker.rs"
+
+[dependencies]
+axes-contracts = { path = "../../crates/contracts" }
+axes-service-runtime = { path = "../../crates/service-runtime" }
+anyhow = "1"
+axum = "0.8"
+dotenvy = "0.15"
+rdkafka = { version = "0.39", features = ["tokio"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sqlx = { version = "0.9", features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "time"] }
+thiserror = "2"
+time = { version = "0.3", features = ["formatting"] }
+tokio = { version = "1", features = ["full"] }
+tokio-util = "0.7"
+tower-http = { version = "0.7", features = ["cors"] }
+tracing = "0.1"
+uuid = { version = "1", features = ["v4", "serde"] }
