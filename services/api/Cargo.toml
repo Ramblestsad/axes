@@ -11,21 +11,21 @@ tokio = { version = "1", features = ["full"] }
 tokio-util = "0.7"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "time"] }
-tracing-opentelemetry = "0.33"
+tracing-opentelemetry = "0.34"
 anyhow = "1"
 thiserror = "2"
 time = { version = "0.3", features = ["formatting", "local-offset"] }
 itertools = "0.15"
-opentelemetry = { version = "0.32", features = ["trace", "metrics"] }
-opentelemetry_sdk = { version = "0.32", features = ["trace", "metrics"] }
-opentelemetry-otlp = { version = "0.32", default-features = false, features = [
+opentelemetry = { version = "0.33", features = ["trace", "metrics"] }
+opentelemetry_sdk = { version = "0.33", features = ["trace", "metrics"] }
+opentelemetry-otlp = { version = "0.33", default-features = false, features = [
     "trace",
     "metrics",
     "grpc-tonic",
     "http-proto",
     "reqwest-client",
 ] }
-opentelemetry-http = "0.32"
+opentelemetry-http = "0.33"
 http-body = "1"
 axum = { version = "0.8", features = ["ws"] }
 axum-macros = "0.5"
