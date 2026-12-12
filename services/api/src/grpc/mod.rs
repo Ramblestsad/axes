@@ -9,7 +9,7 @@ pub async fn serve(
     token: tokio_util::sync::CancellationToken,
 ) -> Result<(), tonic::transport::Error> {
     tonic::transport::Server::builder()
-        .layer(crate::utils::observability::grpc_observability_layer())
+        .layer(axes_service_runtime::observability::grpc_observability_layer())
         .add_service(greeter_impl::router())
         .serve_with_shutdown(grpc_addr, async move { token.cancelled().await })
         .await

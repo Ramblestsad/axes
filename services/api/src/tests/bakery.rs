@@ -11,6 +11,7 @@ fn cursor_params_accept_after_and_default_size() {
 
     assert_eq!(params.after, Some(12));
     assert_eq!(params.size, None);
+    assert_eq!(sanitized_cursor_page_size(Some(u64::MAX)), 100);
     assert_eq!(sanitized_cursor_page_size(params.size), 10);
 }
 

@@ -12,6 +12,7 @@ use opentelemetry::{global, trace::TracerProvider as _};
 use opentelemetry_sdk::{
     metrics::SdkMeterProvider, propagation::TraceContextPropagator, trace::SdkTracerProvider,
 };
+pub use trace::{attach_traceparent, traceparent};
 
 pub struct ObservabilityGuard {
     tracer_provider: SdkTracerProvider,
@@ -30,8 +31,8 @@ impl ObservabilityGuard {
     }
 }
 
-pub fn init_observability() -> ObservabilityGuard {
-    let settings = config::ObservabilitySettings::from_env();
+pub fn init_observability(service: &str) -> ObservabilityGuard {
+    let settings = config::ObservabilitySettings::from_env(service);
     let mut warnings = Vec::new();
     let tracer_provider = trace::build_tracer_provider(&settings, &mut warnings);
     let tracer = tracer_provider.tracer("axes");
@@ -49,7 +50,7 @@ pub fn init_observability() -> ObservabilityGuard {
         metrics::init_metrics();
     }
 
-    logging::init_tracing_subscriber(&settings.environment, tracer);
+    logging::init_tracing_subscriber(&settings.environment, settings.service_name, tracer);
     ::tracing::info!(environment = %settings.environment, "observability initialized");
 
     for warning in warnings {

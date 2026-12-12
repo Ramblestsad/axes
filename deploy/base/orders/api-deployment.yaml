@@ -22,16 +22,28 @@ spec:
                 secretKeyRef:
                   name: axes-orders-config
                   key: DATABASE_WRITE_URL
-            - name: DATABASE_READ_URL
+            - name: JWT_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: axes-orders-config
-                  key: DATABASE_READ_URL
+                  name: axes-api-config
+                  key: JWT_SECRET
+            - name: ORDER_TIMEOUT_SECONDS
+              value: "300"
             - name: ORDERS_HTTP_ADDR
               value: 0.0.0.0:8080
           ports:
             - name: http
               containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            timeoutSeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
           resources:
             requests:
               cpu: 100m

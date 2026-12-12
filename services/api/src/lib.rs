@@ -6,7 +6,6 @@ pub mod error;
 pub mod grpc;
 pub mod handlers;
 pub mod route;
-pub mod utils;
 
 #[cfg(test)]
 mod tests;

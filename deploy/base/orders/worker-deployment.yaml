@@ -24,10 +24,10 @@ spec:
                   key: DATABASE_WRITE_URL
             - name: AXES_KAFKA_BROKERS
               value: kafka:9092
-            - name: AXES_KAFKA_ORDER_CREATED_TOPIC
-              value: orders.created.v1
-            - name: AXES_KAFKA_INVENTORY_RESULT_TOPIC
-              value: inventory.result.v1
+            - name: AXES_KAFKA_COMMAND_TOPIC
+              value: inventory.commands.v2
+            - name: AXES_KAFKA_RESULT_TOPIC
+              value: inventory.results.v2
           resources:
             requests:
               cpu: 100m

@@ -222,8 +222,9 @@ fn record_completion(
     set_span_status(span, "rpc.grpc.status_code", code_text.clone(), code != Code::Ok);
 
     record_grpc_metrics(service, method, code, elapsed_seconds);
+    let _entered = span.enter();
     tracing::info!(
-        parent: span,
+        %service, %method,
         rpc.grpc.status_code = code_text,
         duration_ms = elapsed_seconds * 1000.0,
         "grpc request completed"

@@ -1,219 +1,174 @@
-use anyhow::Context;
-use axes_contracts::{InventoryResultEvent, ORDER_CREATED_EVENT_TYPE, OrderCreatedEvent};
-use axes_service_runtime::OutboxMessage;
-use sqlx::{PgPool, Row};
-use time::{OffsetDateTime, format_description::well_known::Rfc3339};
+use axes_contracts::{Event, InventoryCommand, InventoryResult};
+use axes_service_runtime::{
+    messaging::{Outcome, enqueue, first_delivery},
+    observability::{attach_traceparent, traceparent},
+};
+use sqlx::{PgPool, Postgres, Transaction};
+use time::OffsetDateTime;
+use tracing::{Instrument, info};
 use uuid::Uuid;
 
-use crate::{
-    CreateOrderRequest, ORDERS_WORKER_CONSUMER, OrderStatus, apply_inventory_result, utc_now,
-};
+use crate::{CreateOrderRequest, OrderStatus};
 
-const OUTBOX_LOCK_SECONDS: i64 = 300;
-
-#[derive(Debug, Clone)]
+#[derive(Debug, sqlx::FromRow)]
 pub struct OrderRecord {
     pub id: Uuid,
     pub sku: String,
     pub quantity: i32,
     pub status: OrderStatus,
     pub failure_reason: Option<String>,
-    pub created_at_utc: OffsetDateTime,
-    pub updated_at_utc: OffsetDateTime,
+    pub created_at: OffsetDateTime,
+    pub updated_at: OffsetDateTime,
+    pub traceparent: Option<String>,
 }
 
+impl OrderRecord {
+    fn command(&self, action: InventoryCommand) -> Event<InventoryCommand> {
+        Event {
+            message_id: Uuid::new_v4(),
+            order_id: self.id,
+            sku: self.sku.clone(),
+            quantity: self.quantity,
+            action,
+        }
+    }
+}
+
+pub enum Creation {
+    Created(OrderRecord),
+    Existing(OrderRecord),
+    Conflict,
+}
+
+#[tracing::instrument(name="db.create_order",skip_all,fields(%request_id))]
 pub async fn insert_order_with_outbox(
     pool: &PgPool,
+    owner: &str,
+    request_id: Uuid,
     payload: &CreateOrderRequest,
-) -> anyhow::Result<OrderRecord> {
+    ttl_seconds: i32,
+) -> anyhow::Result<Creation> {
     let mut tx = pool.begin().await?;
-    let now = utc_now();
-    let order_id = Uuid::new_v4();
-    let event = OrderCreatedEvent {
-        message_id: Uuid::new_v4(),
-        correlation_id: order_id,
-        order_id,
-        sku: payload.sku.clone(),
-        quantity: payload.quantity,
-        occurred_on_utc: now.format(&Rfc3339)?,
-    };
-
-    sqlx::query(
-        r#"INSERT INTO "orders"
-            ("Id", "Sku", "Quantity", "SimulateInventoryFailure", "Status", "FailureReason", "CreatedAtUtc", "UpdatedAtUtc")
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)"#,
+    let inserted = sqlx::query_as::<_, OrderRecord>(
+        "INSERT INTO orders(id,owner_id,request_id,sku,quantity,status,traceparent,expires_at)
+         VALUES ($1,$2,$3,$4,$5,'Pending',$6,now()+make_interval(secs=>$7::integer))
+         ON CONFLICT(owner_id,request_id) DO NOTHING RETURNING *",
     )
-    .bind(order_id)
+    .bind(Uuid::new_v4())
+    .bind(owner)
+    .bind(request_id)
     .bind(&payload.sku)
     .bind(payload.quantity)
-    .bind(false)
-    .bind(OrderStatus::Pending.code())
-    .bind(Option::<String>::None)
-    .bind(now)
-    .bind(now)
-    .execute(&mut *tx)
+    .bind(traceparent())
+    .bind(ttl_seconds)
+    .fetch_optional(&mut *tx)
     .await?;
-
-    sqlx::query(
-        r#"INSERT INTO "order_outbox_messages"
-            ("MessageId", "CorrelationId", "EventType", "Payload", "OccurredOnUtc", "PublishedOnUtc", "RetryCount", "LastError")
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)"#,
+    if let Some(order) = inserted {
+        enqueue(&mut tx, order.command(InventoryCommand::Reserve)).await?;
+        tx.commit().await?;
+        info!(order_id=%order.id,"db.order.created");
+        return Ok(Creation::Created(order));
+    }
+    let order = sqlx::query_as::<_, OrderRecord>(
+        "SELECT * FROM orders WHERE owner_id=$1 AND request_id=$2",
     )
-    .bind(event.message_id)
-    .bind(event.correlation_id)
-    .bind(ORDER_CREATED_EVENT_TYPE)
-    .bind(serde_json::to_string(&event)?)
-    .bind(now)
-    .bind(Option::<OffsetDateTime>::None)
-    .bind(0_i32)
-    .bind(Option::<String>::None)
-    .execute(&mut *tx)
+    .bind(owner)
+    .bind(request_id)
+    .fetch_one(&mut *tx)
     .await?;
-
     tx.commit().await?;
-    Ok(OrderRecord {
-        id: order_id,
-        sku: payload.sku.clone(),
-        quantity: payload.quantity,
-        status: OrderStatus::Pending,
-        failure_reason: None,
-        created_at_utc: now,
-        updated_at_utc: now,
-    })
+    if order.sku != payload.sku || order.quantity != payload.quantity {
+        return Ok(Creation::Conflict);
+    }
+    Ok(Creation::Existing(order))
 }
 
-pub async fn get_order_by_id(pool: &PgPool, order_id: Uuid) -> anyhow::Result<Option<OrderRecord>> {
-    sqlx::query(
-        r#"SELECT "Id" AS id, "Sku" AS sku, "Quantity" AS quantity, "Status" AS status,
-                  "FailureReason" AS failure_reason, "CreatedAtUtc" AS created_at_utc,
-                  "UpdatedAtUtc" AS updated_at_utc
-           FROM "orders" WHERE "Id" = $1"#,
-    )
-    .bind(order_id)
-    .fetch_optional(pool)
-    .await?
-    .map(map_order_row)
-    .transpose()
-}
-
-pub async fn list_unpublished_order_outbox(
+pub async fn get_order_by_id(
     pool: &PgPool,
-    limit: i64,
-) -> anyhow::Result<Vec<OutboxMessage>> {
-    let rows = sqlx::query(
-        r#"WITH picked AS (
-               SELECT "Id" FROM "order_outbox_messages"
-               WHERE "PublishedOnUtc" IS NULL
-                 AND ("LockedUntilUtc" IS NULL OR "LockedUntilUtc" <= now())
-               ORDER BY "Id" LIMIT $1 FOR UPDATE SKIP LOCKED
-           )
-           UPDATE "order_outbox_messages" AS outbox
-           SET "LockedUntilUtc" = now() + ($2 * INTERVAL '1 second')
-           FROM picked WHERE outbox."Id" = picked."Id"
-           RETURNING outbox."Id" AS id, outbox."MessageId" AS message_id,
-                     outbox."Payload" AS payload"#,
-    )
-    .bind(limit)
-    .bind(OUTBOX_LOCK_SECONDS)
-    .fetch_all(pool)
-    .await?;
-
-    rows.into_iter()
-        .map(|row| {
-            Ok(OutboxMessage {
-                id: row.try_get("id")?,
-                message_id: row.try_get("message_id")?,
-                payload: row.try_get("payload")?,
-            })
-        })
-        .collect()
+    owner: &str,
+    id: Uuid,
+) -> sqlx::Result<Option<OrderRecord>> {
+    sqlx::query_as("SELECT * FROM orders WHERE id=$1 AND owner_id=$2")
+        .bind(id)
+        .bind(owner)
+        .fetch_optional(pool)
+        .await
 }
 
-pub async fn mark_order_outbox_published(pool: &PgPool, id: i64) -> anyhow::Result<()> {
-    sqlx::query(
-        r#"UPDATE "order_outbox_messages"
-           SET "PublishedOnUtc" = $2, "LockedUntilUtc" = NULL, "LastError" = NULL
-           WHERE "Id" = $1"#,
-    )
-    .bind(id)
-    .bind(utc_now())
-    .execute(pool)
-    .await?;
+async fn cancel(tx: &mut Transaction<'_, Postgres>, order: &OrderRecord) -> anyhow::Result<()> {
+    sqlx::query("UPDATE orders SET status='Cancelled',failure_reason='timeout',updated_at=now() WHERE id=$1")
+        .bind(order.id).execute(&mut **tx).await?;
+    enqueue(tx, order.command(InventoryCommand::Release)).await?;
+    info!(order_id=%order.id,"db.order.timeout");
     Ok(())
 }
 
-pub async fn mark_order_outbox_failed(pool: &PgPool, id: i64, error: &str) -> anyhow::Result<()> {
-    sqlx::query(
-        r#"UPDATE "order_outbox_messages"
-           SET "RetryCount" = "RetryCount" + 1, "LockedUntilUtc" = NULL, "LastError" = $2
-           WHERE "Id" = $1"#,
+pub async fn cancel_expired(pool: &PgPool) -> anyhow::Result<()> {
+    let mut tx = pool.begin().await?;
+    let expired = sqlx::query_as::<_, OrderRecord>(
+        "SELECT * FROM orders WHERE status='Pending' AND expires_at<=now()
+         ORDER BY expires_at LIMIT 50 FOR UPDATE SKIP LOCKED",
     )
-    .bind(id)
-    .bind(error)
-    .execute(pool)
+    .fetch_all(&mut *tx)
     .await?;
+    for order in expired {
+        let span = tracing::info_span!("db.cancel_order",order_id=%order.id);
+        if let Some(parent) = &order.traceparent {
+            attach_traceparent(&span, parent);
+        }
+        cancel(&mut tx, &order).instrument(span).await?;
+    }
+    tx.commit().await?;
     Ok(())
 }
 
+#[tracing::instrument(name="db.apply_result",skip_all,fields(order_id=%event.order_id))]
 pub async fn apply_inventory_result_message(
     pool: &PgPool,
-    event: &InventoryResultEvent,
-) -> anyhow::Result<bool> {
+    event: &Event<InventoryResult>,
+) -> anyhow::Result<Outcome> {
     let mut tx = pool.begin().await?;
-    let inserted = sqlx::query(
-        r#"INSERT INTO "order_inbox_messages" ("MessageId", "Consumer", "ProcessedAtUtc")
-           VALUES ($1, $2, $3)
-           ON CONFLICT ("MessageId", "Consumer") DO NOTHING"#,
-    )
-    .bind(event.message_id)
-    .bind(ORDERS_WORKER_CONSUMER)
-    .bind(utc_now())
-    .execute(&mut *tx)
-    .await?;
-
-    if inserted.rows_affected() == 0 {
-        tx.commit().await?;
-        return Ok(false);
+    if !first_delivery(&mut tx, event.message_id).await? {
+        return Ok(Outcome::Duplicate);
     }
-
-    let applied = apply_inventory_result(event.success, event.reason.clone());
-    let rows = sqlx::query(
-        r#"UPDATE "orders"
-           SET "Status" = $2, "FailureReason" = $3, "UpdatedAtUtc" = $4
-           WHERE "Id" = $1"#,
+    let Some(order) =
+        sqlx::query_as::<_, OrderRecord>("SELECT * FROM orders WHERE id=$1 FOR UPDATE")
+            .bind(event.order_id)
+            .fetch_optional(&mut *tx)
+            .await?
+    else {
+        return Ok(Outcome::Invalid("order missing"));
+    };
+    if order.sku != event.sku || order.quantity != event.quantity {
+        return Ok(Outcome::Invalid("order details mismatch"));
+    }
+    let (status, reason) = match event.action {
+        InventoryResult::Reserved => (OrderStatus::Confirmed, None),
+        InventoryResult::InsufficientStock => (OrderStatus::Rejected, Some("insufficient_stock")),
+    };
+    if order.status != OrderStatus::Pending {
+        if order.status != OrderStatus::Cancelled && order.status != status {
+            return Ok(Outcome::Invalid("conflicting final result"));
+        }
+        tx.commit().await?;
+        return Ok(Outcome::Duplicate);
+    }
+    let applied = sqlx::query(
+        "UPDATE orders SET status=$2,failure_reason=$3,updated_at=now()
+        WHERE id=$1 AND expires_at>clock_timestamp()",
     )
-    .bind(event.order_id)
-    .bind(applied.status.code())
-    .bind(applied.failure_reason)
-    .bind(utc_now())
+    .bind(order.id)
+    .bind(status)
+    .bind(reason)
     .execute(&mut *tx)
     .await?;
-    anyhow::ensure!(rows.rows_affected() == 1, "order {} not found", event.order_id);
-
+    let final_status = if applied.rows_affected() == 0 {
+        cancel(&mut tx, &order).await?;
+        OrderStatus::Cancelled
+    } else {
+        status
+    };
     tx.commit().await?;
-    Ok(true)
-}
-
-fn map_order_row(row: sqlx::postgres::PgRow) -> anyhow::Result<OrderRecord> {
-    let status: i32 = row
-        .try_get("status")
-        .context("failed to decode order status")?;
-
-    Ok(OrderRecord {
-        id: row.try_get("id").context("failed to decode order id")?,
-        sku: row.try_get("sku").context("failed to decode order sku")?,
-        quantity: row
-            .try_get("quantity")
-            .context("failed to decode order quantity")?,
-        status: OrderStatus::try_from(status)?,
-        failure_reason: row
-            .try_get("failure_reason")
-            .context("failed to decode order failure reason")?,
-        created_at_utc: row
-            .try_get("created_at_utc")
-            .context("failed to decode order created time")?,
-        updated_at_utc: row
-            .try_get("updated_at_utc")
-            .context("failed to decode order updated time")?,
-    })
+    info!(order_id = %order.id, status = ?final_status, "db.order.finalized");
+    Ok(Outcome::Applied)
 }

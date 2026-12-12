@@ -8,6 +8,8 @@
 **/.classpath
 **/.dockerignore
 **/.env
+**/.env.*
+**/logs
 **/.git
 **/.gitignore
 **/.project
@@ -28,8 +30,9 @@
 **/values.dev.yaml
 settings/*.toml
 !settings/*.example.toml
-secret.yaml
-secret.local.yaml
+**/secret.yaml
+**/secret.local.yaml
+**/.codegraph
 /bin
 /target
 LICENSE

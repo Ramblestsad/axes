@@ -2,8 +2,8 @@ use axum::http::StatusCode;
 use serde_json::json;
 
 use crate::handlers::stat::hot::{
-    ClaimStockRequest, ClaimStockResult, HotTopQuery, IncrHotRequest, build_hot_top_items,
-    claim_status_code, redis_hot_key, redis_stock_key, redis_stock_users_key,
+    ClaimStockResult, HotTopQuery, IncrHotRequest, build_hot_top_items, claim_status_code,
+    redis_hot_key, redis_stock_key, redis_stock_users_key, sanitized_top_limit,
 };
 
 #[test]
@@ -12,7 +12,7 @@ fn incr_hot_request_uses_defaults() {
         serde_json::from_value(json!({})).expect("incr hot request should deserialize");
 
     assert_eq!(payload.delta, 1.0);
-    assert_eq!(payload.ttl_seconds, 604_800);
+    assert!(serde_json::from_value::<IncrHotRequest>(json!({"ttl_seconds":0})).is_err());
 }
 
 #[test]
@@ -54,8 +54,8 @@ fn claim_status_code_matches_result_shape() {
 #[test]
 fn redis_keys_follow_demo_naming() {
     assert_eq!(redis_hot_key(), "demo:hot:zset");
-    assert_eq!(redis_stock_key(42), "demo:stock:42");
-    assert_eq!(redis_stock_users_key(42), "demo:stock:users:42");
+    assert_eq!(redis_stock_key(42), "demo:claims:42");
+    assert_eq!(redis_stock_users_key(42), "demo:claims:users:42");
 }
 
 #[test]
@@ -79,13 +79,62 @@ fn build_hot_top_items_rejects_non_numeric_members() {
 }
 
 #[test]
-fn claim_stock_request_accepts_optional_initial_stock() {
-    let payload: ClaimStockRequest = serde_json::from_value(json!({
-        "user_key": "user-1",
-        "initial_stock": 5
-    }))
-    .expect("claim stock request should deserialize");
+fn top_is_bounded() {
+    assert_eq!(sanitized_top_limit(usize::MAX), 100);
+}
 
-    assert_eq!(payload.user_key, "user-1");
-    assert_eq!(payload.initial_stock, Some(5));
+#[tokio::test]
+#[ignore = "requires a disposable empty AXES_TEST_REDIS_URL"]
+async fn redis_claim_uses_identity_and_score_has_server_ttl() -> anyhow::Result<()> {
+    use crate::{
+        handlers::{
+            chat::ChatState,
+            stat::hot::{claim_stock, incr_hot_score},
+        },
+        route::AppState,
+    };
+    use axes_service_runtime::auth::Claims;
+    use axum::{
+        Json,
+        extract::{Path, State},
+        response::IntoResponse,
+    };
+    use std::sync::Arc;
+
+    let mut redis = redis::Client::open(std::env::var("AXES_TEST_REDIS_URL")?)?
+        .get_connection_manager()
+        .await?;
+    let size: i64 = redis::cmd("DBSIZE").query_async(&mut redis).await?;
+    anyhow::ensure!(size == 0, "use an empty test Redis database");
+    let pool = sqlx::PgPool::connect_lazy("postgresql://localhost/unused")?;
+    let state = Arc::new(AppState {
+        read_pool: pool.clone(),
+        write_pool: pool,
+        redis: redis.clone(),
+        chat_service: Arc::new(ChatState::default()),
+    });
+    let claim =
+        |id: &str| claim_stock(State(state.clone()), Path(42), Claims { sub: id.into(), exp: 1 });
+    assert_eq!(claim("alice").await?.into_response().status(), 400);
+    redis::cmd("SET")
+        .arg(redis_stock_key(42))
+        .arg(1)
+        .query_async::<()>(&mut redis)
+        .await?;
+    assert_eq!(claim("alice").await?.into_response().status(), 200);
+    assert_eq!(claim("alice").await?.into_response().status(), 409);
+    assert_eq!(claim("bob").await?.into_response().status(), 400);
+    assert_eq!(
+        incr_hot_score(State(state), Path(42), Json(IncrHotRequest { delta: 2.0 }))
+            .await?
+            .into_response()
+            .status(),
+        200
+    );
+    let ttl: i64 = redis::cmd("TTL")
+        .arg(redis_hot_key())
+        .query_async(&mut redis)
+        .await?;
+    assert!((604790..=604800).contains(&ttl));
+    Ok(())
 }

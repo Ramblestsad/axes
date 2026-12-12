@@ -1,14 +1,12 @@
 use anyhow::Result;
 
-use axes_api::{
-    route::route,
-    utils::{gracefully_shutdown::shutdown_token, observability},
-};
+use axes_api::route::route;
+use axes_service_runtime::{observability, shutdown_token};
 
 #[tokio::main]
 async fn main() -> Result<()> {
     dotenvy::dotenv().ok();
-    let observability = observability::init_observability();
+    let observability = observability::init_observability("axes-api");
 
     // server build
     let http_addr: std::net::SocketAddr = std::env::var("AXES_HTTP_ADDR")

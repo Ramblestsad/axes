@@ -3,5 +3,6 @@ kind: Kustomization
 resources:
   - ../../base
 patches:
+  - path: api.yaml
   - path: orders-worker.yaml
   - path: inventory-worker.yaml

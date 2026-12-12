@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: axes-api
+spec:
+  template:
+    spec:
+      containers:
+        - name: axes-api
+          env:
+            - name: ENVIRONMENT
+              value: development
+            - name: AXES_LOG_FORMAT
+              value: json
+            - name: AXES_DEMO_USERS
+              valueFrom:
+                secretKeyRef:
+                  name: axes-api-config
+                  key: AXES_DEMO_USERS

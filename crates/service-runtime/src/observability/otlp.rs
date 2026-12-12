@@ -46,7 +46,6 @@ pub(super) fn build_span_exporter(
         OtlpProtocol::HttpProtobuf => {
             let mut exporter = SpanExporter::builder()
                 .with_http()
-                .with_endpoint(endpoint.to_string())
                 .with_protocol(Protocol::HttpBinary);
             if !headers.is_empty() {
                 exporter = exporter.with_headers(to_headers_map(headers));
@@ -78,7 +77,6 @@ pub(super) fn build_metric_exporter(
         OtlpProtocol::HttpProtobuf => {
             let mut exporter = MetricExporter::builder()
                 .with_http()
-                .with_endpoint(endpoint.to_string())
                 .with_protocol(Protocol::HttpBinary);
             if !headers.is_empty() {
                 exporter = exporter.with_headers(to_headers_map(headers));

@@ -18,7 +18,7 @@ pub(super) struct ObservabilitySettings {
 }
 
 impl ObservabilitySettings {
-    pub(super) fn from_env() -> Self {
+    pub(super) fn from_env(service: &str) -> Self {
         let environment = env::var("ENVIRONMENT")
             .unwrap_or_else(|_| "development".to_string())
             .trim()
@@ -29,7 +29,7 @@ impl ObservabilitySettings {
             service_name: env::var("OTEL_SERVICE_NAME")
                 .ok()
                 .filter(|value| !value.trim().is_empty())
-                .unwrap_or_else(|| env!("CARGO_PKG_NAME").to_string()),
+                .unwrap_or_else(|| service.to_owned()),
             service_version: env!("CARGO_PKG_VERSION").to_string(),
             otlp_endpoint: env::var("OTEL_EXPORTER_OTLP_ENDPOINT")
                 .ok()
@@ -69,7 +69,7 @@ fn parse_trace_sampler_arg(value: Option<String>) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::{ObservabilitySettings, parse_trace_sampler_arg};
-    use crate::utils::observability::otlp::OtlpProtocol;
+    use crate::observability::otlp::OtlpProtocol;
 
     fn make_settings(environment: &str, endpoint: Option<&str>) -> ObservabilitySettings {
         ObservabilitySettings {

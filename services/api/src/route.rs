@@ -1,6 +1,10 @@
 use std::sync::Arc;
 
-use ::redis::Client;
+use axes_service_runtime::{
+    auth::{Claims, Keys},
+    observability,
+};
+use axum::Extension;
 use axum::{
     Json, Router,
     extract::Request,
@@ -10,26 +14,24 @@ use axum::{
     response::{IntoResponse, Response},
     routing::*,
 };
+use redis::aio::ConnectionManager;
 use serde_json::json;
 use sqlx::postgres::PgPool;
 use tower_http::cors::{AllowOrigin, Any, CorsLayer};
 
-use crate::{
-    db::connect_pool,
-    handlers::*,
-    utils::{jwt_auth::Claims, observability},
-    *,
-};
+use crate::{db::connect_pool, handlers::*, *};
 
 pub struct AppState {
     pub write_pool: PgPool,
     pub read_pool: PgPool,
-    pub redis_client: Client,
+    pub redis: ConnectionManager,
     pub chat_service: Arc<chat::ChatState>,
 }
 
 pub async fn route() -> Result<Router, anyhow::Error> {
     let cfg = config::AppConfig::new()?;
+    let keys = Keys::from_env()?;
+    let users = auth::demo_users()?;
     let allow_origin = match std::env::var("CORS_ALLOWED_ORIGIN") {
         Ok(origin) => origin,
         Err(std::env::VarError::NotPresent) => "*".to_string(),
@@ -39,13 +41,15 @@ pub async fn route() -> Result<Router, anyhow::Error> {
     // set up connection pool
     let write_pool = connect_pool(&cfg.pg.write_url, "write").await?;
     let read_pool = connect_pool(&cfg.pg.read_url, "read").await?;
-    let redis_client = Client::open(cfg.redis.url)?;
+    let redis =
+        redis::Client::open(cfg.redis.url)?.get_connection_manager_lazy(Default::default())?;
 
     // app init
     Ok(Router::new()
         .route("/", get(index))
+        .route("/ready", get(ready))
         .nest("/api/users", user_router())
-        .nest("/api/auth", auth_router())
+        .nest("/api/auth", auth_router(users))
         .nest("/api/bakery", bakery_router())
         .nest("/api/hot", hot_router())
         .nest("/api/chat", chat_router())
@@ -54,7 +58,7 @@ pub async fn route() -> Result<Router, anyhow::Error> {
         .with_state(Arc::new(AppState {
             write_pool,
             read_pool,
-            redis_client,
+            redis,
             chat_service: Arc::new(chat::ChatState::default()),
         }))
         .layer(tower_http::catch_panic::CatchPanicLayer::custom(|_err| {
@@ -68,8 +72,21 @@ pub async fn route() -> Result<Router, anyhow::Error> {
                 .into_response()
         })) // 将 panic 转成 500
         .layer(cors_layer(&allow_origin)?)
-        .layer(middleware::from_fn(auth::auth))
+        .layer(Extension(keys))
         .layer(middleware::from_fn(observability::http_observability)))
+}
+
+async fn ready(axum::extract::State(state): axum::extract::State<Arc<AppState>>) -> StatusCode {
+    for pool in [&state.write_pool, &state.read_pool] {
+        if sqlx::query("SELECT id FROM bakery LIMIT 0")
+            .execute(pool)
+            .await
+            .is_err()
+        {
+            return StatusCode::SERVICE_UNAVAILABLE;
+        }
+    }
+    StatusCode::NO_CONTENT
 }
 
 fn cors_layer(origin: &str) -> anyhow::Result<CorsLayer> {
@@ -86,7 +103,8 @@ fn cors_layer(origin: &str) -> anyhow::Result<CorsLayer> {
     Ok(CorsLayer::new()
         .allow_origin(origin)
         .allow_methods(Any)
-        .allow_headers(Any))
+        .allow_headers(Any)
+        .expose_headers([axum::http::HeaderName::from_static("x-trace-id")]))
 }
 
 async fn global_405(req: Request, next: Next) -> Response {
@@ -114,12 +132,13 @@ fn user_router() -> Router<Arc<AppState>> {
         .layer(middleware::from_extractor::<Claims>()) // jwt auth middleware
 }
 
-fn auth_router() -> Router<Arc<AppState>> {
-    // /api/auth
-    Router::new()
-        .route("/register", post(auth::register))
-        .route("/login", post(auth::login))
-        .route("/protected", get(auth::protected))
+fn auth_router(users: auth::DemoUsers) -> Router<Arc<AppState>> {
+    let router = Router::new().route("/protected", get(auth::protected));
+    if users.is_empty() {
+        router
+    } else {
+        router.route("/login", post(auth::login).layer(Extension(Arc::new(users))))
+    }
 }
 
 fn bakery_router() -> Router<Arc<AppState>> {
@@ -135,7 +154,10 @@ fn bakery_router() -> Router<Arc<AppState>> {
 
 fn hot_router() -> Router<Arc<AppState>> {
     Router::new()
-        .route("/{item_id}/incr", post(stat::hot::incr_hot_score))
+        .route(
+            "/{item_id}/incr",
+            post(stat::hot::incr_hot_score).layer(middleware::from_extractor::<Claims>()),
+        )
         .route("/top", get(stat::hot::hot_top))
         .route("/stock/{item_id}/claim", post(stat::hot::claim_stock))
 }

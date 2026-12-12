@@ -8,7 +8,7 @@ ENV SQLX_OFFLINE=true
 COPY . .
 RUN --mount=type=cache,target=/app/target/ \
     --mount=type=cache,target=/usr/local/cargo/registry/ \
-    cargo build --release --package axes-inventory --bin inventory-worker && \
+    cargo build --locked --release --package axes-inventory --bin inventory-worker && \
     cp ./target/release/inventory-worker /bin/inventory-worker
 
 FROM debian:bookworm-slim

@@ -46,6 +46,16 @@ spec:
               containerPort: 7878
             - name: grpc
               containerPort: 50051
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            timeoutSeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
           resources:
             requests:
               cpu: 100m

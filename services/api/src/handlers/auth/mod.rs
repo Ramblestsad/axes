@@ -1,104 +1,46 @@
-use std::sync::Arc;
+use crate::error::{AppError, AppResult};
+use axes_service_runtime::auth::{Claims, Keys};
+use axum::{Extension, Json, http::StatusCode};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::{collections::HashMap, sync::Arc};
 
-use axum::{
-    Extension,
-    extract::{Json, Request, State},
-    middleware::Next,
-    response::Response,
-};
-use jsonwebtoken::{Header, encode};
-use serde::Serialize;
-use time::{Duration, OffsetDateTime};
+pub type DemoUsers = HashMap<String, String>;
 
-use crate::{
-    error::{AppResult, AuthError},
-    route::AppState,
-    utils::jwt_auth,
-};
+pub fn demo_users() -> anyhow::Result<DemoUsers> {
+    let Ok(raw) = std::env::var("AXES_DEMO_USERS") else { return Ok(DemoUsers::new()) };
+    anyhow::ensure!(
+        std::env::var("ENVIRONMENT").as_deref() == Ok("development"),
+        "demo users require ENVIRONMENT=development"
+    );
+    let users: DemoUsers = serde_json::from_str(&raw)?;
+    anyhow::ensure!(
+        users
+            .iter()
+            .all(|(id, pw)| !id.trim().is_empty() && !pw.trim().is_empty()),
+        "empty demo credential"
+    );
+    Ok(users)
+}
 
-pub async fn register(State(_state): State<Arc<AppState>>) -> AppResult<()> {
-    unimplemented!()
+#[derive(Deserialize)]
+pub struct Login {
+    client_id: String,
+    client_secret: String,
 }
 
 pub async fn login(
-    State(_state): State<Arc<AppState>>,
-    Json(payload): Json<jwt_auth::AuthPayload>,
-) -> AppResult<Json<jwt_auth::AuthBody>> {
-    // Check if the user sent the credentials
-    if payload.client_id.is_empty() || payload.client_secret.is_empty() {
-        return Err(AuthError::MissingCredential)?;
+    Extension(keys): Extension<Arc<Keys>>,
+    Extension(users): Extension<Arc<DemoUsers>>,
+    Json(payload): Json<Login>,
+) -> AppResult<Json<Value>> {
+    if users.get(&payload.client_id) != Some(&payload.client_secret) {
+        return Err(AppError::new("Wrong credentials").with_status(StatusCode::UNAUTHORIZED));
     }
-    // Here you can check the user credentials from a database
-    if payload.client_id != "Foo" || payload.client_secret != "bar" {
-        return Err(AuthError::WrongCredential)?;
-    }
-    let claims = jwt_auth::Claims {
-        sub: "rc@me.com".to_string(),
-        company: "raincloud".to_string(),
-        // Mandatory expiry time as UTC timestamp
-        exp: get_timestamp_x_days_from_now(15), // 15 days
-    };
-    // Create the authorization token
-    let token = encode(&Header::default(), &claims, &jwt_auth::keys().encoding)
-        .map_err(|_| AuthError::TokenCreation)?;
-
-    // Send the authorized token
-    Ok(Json(jwt_auth::AuthBody::new(token)))
+    let token = keys.issue(payload.client_id)?;
+    Ok(Json(json!({"access_token":token,"token_type":"Bearer"})))
 }
 
-pub async fn protected(
-    claims: jwt_auth::Claims,
-    Extension(user): Extension<CurrentUser>,
-) -> AppResult<String> {
-    Ok(format!(
-        "Hello, {}. Welcome to the protected area :)\nYour data:\n{}",
-        user.username, claims
-    ))
-}
-
-fn get_timestamp_x_days_from_now(x: u64) -> u64 {
-    let now = OffsetDateTime::now_utc();
-    println!("Now: {:?}", &now);
-    let x_days_after = now + Duration::days(x as i64);
-
-    x_days_after.unix_timestamp() as u64
-}
-
-// current user middleware
-#[derive(Debug, Clone, Serialize)]
-pub struct CurrentUser {
-    pub id: u32,
-    pub username: String,
-    pub email: String,
-}
-
-#[allow(unused_variables)]
-pub async fn auth(mut req: Request, next: Next) -> AppResult<Response> {
-    // TODO implement the authorization or null logic
-    // let auth_header = req
-    //     .headers()
-    //     .get(http::header::AUTHORIZATION)
-    //     .and_then(|header| header.to_str().ok());
-
-    // let token = if let Some(auth_header) = auth_header {
-    //     auth_header
-    // } else {
-    //     return Err(anyhow!(StatusCode::UNAUTHORIZED))?;
-    // };
-
-    // if let Some(current_user) = authorize_current_user(auth_header).await {
-    //     // insert the current user into a request extension so the handler can
-    //     // extract it
-    //     req.extensions_mut().insert(current_user);
-    //     Ok(next.run(req).await)
-    // } else {
-    //     Err(StatusCode::UNAUTHORIZED)
-    // }
-
-    req.extensions_mut().insert(CurrentUser {
-        id: 1,
-        username: "rc".to_string(),
-        email: "rc@axes.com".to_string(),
-    });
-    Ok(next.run(req).await)
+pub async fn protected(claims: Claims) -> Json<Claims> {
+    Json(claims)
 }

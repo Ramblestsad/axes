@@ -149,3 +149,16 @@ fn leave_room_removes_membership_and_reports_updated_version() {
     assert_eq!(presence.left_members[0].user_id, "u1");
     assert_eq!(peers, vec![bob.connection_id.clone()]);
 }
+
+#[test]
+fn two_tabs_share_presence_until_last_disconnect() {
+    let mut hub = ChatHub::default();
+    let a = session_user("alice", "alice");
+    let mut b = a.clone();
+    b.connection_id = "second-tab".into();
+    hub.join_room(a.clone(), "lobby").unwrap();
+    let result = hub.join_room(b.clone(), "lobby").unwrap();
+    assert_eq!((result.version, result.members.len(), result.joined_newly), (1, 1, false));
+    assert!(hub.disconnect(&a.connection_id).is_empty());
+    assert_eq!(hub.disconnect(&b.connection_id).len(), 1);
+}

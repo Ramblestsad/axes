@@ -9,22 +9,6 @@ use tracing::error;
 pub type AppResult<T> = Result<T, AppError>;
 
 #[derive(Debug, thiserror::Error, Serialize)]
-pub enum AuthError {
-    #[error("Invalid token")]
-    InvalidToken,
-    #[error("Wrong credentials")]
-    WrongCredential,
-    #[error("Missing credential")]
-    MissingCredential,
-    #[error("Failed to create token")]
-    TokenCreation,
-    #[error("User does not exist")]
-    UserDoesNotExist,
-    #[error("User already exists")]
-    UserAlreadyExits,
-}
-
-#[derive(Debug, thiserror::Error, Serialize)]
 #[error("{error}")]
 pub struct AppError {
     /// An error message.
@@ -53,29 +37,6 @@ impl AppError {
     pub fn with_details(mut self, details: Value) -> Self {
         self.error_details = Some(details);
         self
-    }
-}
-
-impl From<AuthError> for AppError {
-    fn from(error: AuthError) -> Self {
-        match error {
-            AuthError::InvalidToken => {
-                AppError::new("Invalid token").with_status(StatusCode::UNAUTHORIZED)
-            }
-            AuthError::MissingCredential => {
-                AppError::new("Missing credential").with_status(StatusCode::BAD_REQUEST)
-            }
-            AuthError::TokenCreation => AppError::internal("Failed to create token"),
-            AuthError::WrongCredential => {
-                AppError::new("Wrong credentials").with_status(StatusCode::UNAUTHORIZED)
-            }
-            AuthError::UserDoesNotExist => {
-                AppError::new("User does not exist").with_status(StatusCode::UNAUTHORIZED)
-            }
-            AuthError::UserAlreadyExits => {
-                AppError::new("User already exists").with_status(StatusCode::BAD_REQUEST)
-            }
-        }
     }
 }
 

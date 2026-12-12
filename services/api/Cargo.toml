@@ -8,45 +8,25 @@ description = "axum experimental scratch"
 
 [dependencies]
 tokio = { version = "1", features = ["full"] }
-tokio-util = "0.7"
 tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["env-filter", "time"] }
-tracing-opentelemetry = "0.34"
+time = "0.3"
+tokio-util = "0.7"
+axes-service-runtime = { path = "../../crates/service-runtime" }
 anyhow = "1"
 thiserror = "2"
-time = { version = "0.3", features = ["formatting", "local-offset"] }
-itertools = "0.15"
-opentelemetry = { version = "0.33", features = ["trace", "metrics"] }
-opentelemetry_sdk = { version = "0.33", features = ["trace", "metrics"] }
-opentelemetry-otlp = { version = "0.33", default-features = false, features = [
-    "trace",
-    "metrics",
-    "grpc-tonic",
-    "http-proto",
-    "reqwest-client",
-] }
-opentelemetry-http = "0.33"
-http-body = "1"
 axum = { version = "0.8", features = ["ws"] }
-axum-macros = "0.5"
-axum-extra = { version = "0.12", features = ["typed-header"] }
 futures-util = "0.3"
-headers = "0.4"
 tonic = "0.14"
 tonic-prost = "0.14"
 prost = "0.14"
-sqlx = { version = "0.9", features = ["runtime-tokio", "tls-rustls", "any", "postgres", "uuid", "time"] }
+sqlx = { version = "0.9", features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "time"] }
 jsonwebtoken = { version = "11", features = ["rust_crypto"] }
 tower = { version = "0.5", features = ["util"] }
-tower-http = { version = "0.7", features = ["trace", "cors", "fs", "catch-panic"] }
+tower-http = { version = "0.7", features = ["cors", "catch-panic"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 dotenvy = "0.15"
-redis = { version = "1", features = ["tokio-comp"] }
-uuid = { version = "1", features = ["v4", "serde"] }
-
-[dev-dependencies]
-pretty_assertions = "1"
+redis = { version = "1", features = ["tokio-comp", "connection-manager"] }
 
 [build-dependencies]
 tonic-prost-build = "0.14"

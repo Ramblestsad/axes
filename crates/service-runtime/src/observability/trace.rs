@@ -59,7 +59,7 @@ pub(super) fn set_span_status(
 ) {
     span.set_attribute(key, value);
     if is_error {
-        span.set_attribute("otel.status_code", "ERROR");
+        span.set_status(opentelemetry::trace::Status::error("request failed"));
     }
 }
 
@@ -80,4 +80,20 @@ fn trace_and_span_id(span_context: &SpanContext) -> Option<(String, String)> {
     }
 
     Some((span_context.trace_id().to_string(), span_context.span_id().to_string()))
+}
+
+pub fn traceparent() -> Option<String> {
+    let mut headers = std::collections::HashMap::new();
+    global::get_text_map_propagator(|p| {
+        p.inject_context(&tracing::Span::current().context(), &mut headers)
+    });
+    headers.remove("traceparent")
+}
+
+pub fn attach_traceparent(span: &tracing::Span, value: &str) {
+    let mut headers = HeaderMap::new();
+    if let Ok(value) = value.parse() {
+        headers.insert("traceparent", value);
+        attach_parent_context_from_headers(span, &headers);
+    }
 }

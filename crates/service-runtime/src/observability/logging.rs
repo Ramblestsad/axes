@@ -5,6 +5,7 @@ use tracing::{
     field::{Field, Visit},
 };
 use tracing_subscriber::{
+    Layer,
     fmt::{
         self, FmtContext,
         format::{FormatEvent, FormatFields, Writer},
@@ -16,15 +17,23 @@ use tracing_subscriber::{
 
 use super::trace::current_trace_context;
 
-pub(super) fn init_tracing_subscriber(environment: &str, tracer: opentelemetry_sdk::trace::Tracer) {
-    let env_filter = tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| {
-        format!("{}=debug,tower_http=debug,axum::rejection=trace", env!("CARGO_CRATE_NAME")).into()
-    });
+pub(super) fn init_tracing_subscriber(
+    environment: &str,
+    service_name: String,
+    tracer: opentelemetry_sdk::trace::Tracer,
+) {
+    let env_filter =
+        tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into());
 
-    if environment == "development" {
+    if environment == "development" && std::env::var("AXES_LOG_FORMAT").as_deref() != Ok("json") {
         init_development_tracing_subscriber(env_filter, tracer);
     } else {
-        init_production_tracing_subscriber(env_filter, environment.to_string(), tracer);
+        init_production_tracing_subscriber(
+            env_filter,
+            environment.to_string(),
+            service_name,
+            tracer,
+        );
     }
 }
 
@@ -36,43 +45,46 @@ fn init_development_tracing_subscriber(
     let time_format = fmt::time::OffsetTime::new(offset, Rfc3339);
 
     tracing_subscriber::registry()
-        .with(env_filter)
         .with(
             tracing_subscriber::fmt::layer()
                 .with_writer(std::io::stdout)
                 .compact()
                 .with_ansi(true)
                 .with_line_number(true)
-                .with_timer(time_format),
+                .with_timer(time_format)
+                .with_filter(env_filter),
         )
-        .with(tracing_opentelemetry::layer().with_tracer(tracer))
+        .with(
+            tracing_opentelemetry::layer()
+                .with_tracer(tracer)
+                .with_filter(tracing_subscriber::filter::LevelFilter::INFO),
+        )
         .init();
 }
 
 fn init_production_tracing_subscriber(
     env_filter: tracing_subscriber::EnvFilter,
     environment: String,
+    service_name: String,
     tracer: opentelemetry_sdk::trace::Tracer,
 ) {
     let fmt_layer = tracing_subscriber::fmt::layer()
         .with_writer(std::io::stdout)
-        .event_format(OtelJsonFormatter::new(environment));
+        .event_format(OtelJsonFormatter { deployment_environment: environment, service_name });
 
     tracing_subscriber::registry()
-        .with(env_filter)
-        .with(fmt_layer)
-        .with(tracing_opentelemetry::layer().with_tracer(tracer))
+        .with(fmt_layer.with_filter(env_filter))
+        .with(
+            tracing_opentelemetry::layer()
+                .with_tracer(tracer)
+                .with_filter(tracing_subscriber::filter::LevelFilter::INFO),
+        )
         .init()
 }
 
 struct OtelJsonFormatter {
     deployment_environment: String,
-}
-
-impl OtelJsonFormatter {
-    fn new(deployment_environment: String) -> Self {
-        Self { deployment_environment }
-    }
+    service_name: String,
 }
 
 impl<S, N> FormatEvent<S, N> for OtelJsonFormatter
@@ -121,7 +133,7 @@ where
             "trace_id": trace_id,
             "span_id": span_id,
             "resource": {
-                "service.name": env!("CARGO_PKG_NAME"),
+                "service.name": self.service_name,
                 "service.version": env!("CARGO_PKG_VERSION"),
                 "deployment.environment": self.deployment_environment,
             },

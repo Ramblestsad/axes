@@ -45,10 +45,11 @@ Redis       host.docker.internal:6379
 Kafka       host.docker.internal:9092
 ```
 
-Create the ignored local Secret file, then update it if the database credentials,
-database name, or published ports are different. The file contains one Secret per service,
-and each Deployment imports only the keys it needs. A read replica can use a second
-PostgreSQL port.
+Update the database credentials, database name and published ports in the local Secret to match your environment. The Bakery read replica can use a second PostgreSQL port.
+
+Initialize the target database with [sql/schema.sql](../sql/schema.sql) before starting any pods. For the example see the [local walkthrough](../docs/order-reliability.md). Each worker uses its own schema within the same database. The two APIs read the same JWT_SECRET key from axes-api-config.
+
+Create the local Secret file once with `cp -n deploy/secret.local.example.yaml deploy/secret.local.yaml`. Set JWT_SECRET to the output of `openssl rand -hex 32`. Configure AXES_DEMO_USERS as a JSON object mapping local user IDs to development passwords. Only the local overlay enables demo login. Existing Secret files need these settings too. Do not commit that file.
 
 Build the four local images and apply the application:
 
@@ -57,7 +58,6 @@ docker build -f services/api/Dockerfile -t axes-api:dev .
 docker build -f services/orders/Dockerfile.api -t axes-orders-api:dev .
 docker build -f services/orders/Dockerfile.worker -t axes-orders-worker:dev .
 docker build -f services/inventory/Dockerfile -t axes-inventory-worker:dev .
-cp deploy/secret.local.example.yaml deploy/secret.local.yaml
 kubectl apply -f deploy/secret.local.yaml
 kubectl apply -k deploy/overlays/local
 ```
@@ -100,14 +100,7 @@ kubectl apply -k deploy/base/orders
 kubectl apply -k deploy/base/inventory
 ```
 
-Each runtime unit scales independently:
-
-```sh
-kubectl scale deployment/axes-api --replicas=2
-kubectl scale deployment/orders-api --replicas=3
-kubectl scale deployment/orders-worker --replicas=4
-kubectl scale deployment/inventory-worker --replicas=2
-```
+Keep axes-api at one replica for the chat exercise. Room history and presence live in the process. Scaling the other deployments is outside this exercise.
 
 Map the local host name once:
 
@@ -118,8 +111,9 @@ echo "127.0.0.1 axes.local" | sudo tee -a /etc/hosts
 Then use:
 
 ```text
-http://axes.local/api/orders
-http://axes.local/api/users
+GET  http://axes.local/ready
+POST http://axes.local/api/auth/login
+POST http://axes.local/api/orders  (Bearer token and Idempotency-Key required)
 ```
 
 ## Future staging and production flow
