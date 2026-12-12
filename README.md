@@ -2,6 +2,14 @@
 
 这是一个用于学习微服务、Docker 和 Kubernetes 的 Rust workspace。
 
+用浏览器打开本地的 [Axes Rust 后端源码导读](docs/source-guide.html)。从 Axum、JWT、SQLx、Redis、WebSocket 和 gRPC 读到 Kafka、Saga、可观测性与部署。每章标出文件和行号，另有四个可下载的 Rust 练习，附测试、提示和参考实现。离线阅读和单文件练习无需启动数据库、Kafka 或 Collector。
+
+## 先跑一笔订单
+
+阅读 [订单可靠性与本地追踪实验](docs/order-reliability.md)。第 1–5 阶段覆盖幂等、消息恢复、集成测试、无 Collector 追踪及超时补偿。
+
+首次运行需要应用 [sql/schema.sql](sql/schema.sql)、配置两个 API 共用的 JWT_SECRET，并为开发登录设置 AXES_DEMO_USERS。订单和库存使用新 schema 及 v2 topic，旧数据不会自动导入。保留原有 .env，只按 [.env.example](.env.example) 补缺项。
+
 ## Docker 和 Kubernetes 配置联动
 
 源码目录与 Kubernetes 没有直接关系。它们通过镜像连接：
@@ -25,12 +33,12 @@ services/... -> Docker image -> Deployment -> Service -> Ingress
 
 Worker 通常只需要 Deployment。需要被其他服务调用的 API 需要 Deployment 和 Service。只有需要从集群外访问的 API 才需要 Ingress。
 
-修改源码后的本地更新流程：
+以订单 Worker 为例，修改源码后在仓库根目录更新本地部署。
 
 ```sh
-docker build -f <Dockerfile> -t <image>:dev .
-kubectl rollout restart deployment/<deployment>
-kubectl rollout status deployment/<deployment>
+docker build -f services/orders/Dockerfile.worker -t axes-orders-worker:dev .
+kubectl rollout restart deployment/orders-worker
+kubectl rollout status deployment/orders-worker
 ```
 
 修改 Kubernetes 清单后，重新应用完整的本地 overlay：
