@@ -80,6 +80,21 @@ details{margin-top:24px;padding:16px 19px;background:#f5f7fd;border-radius:10px}
 summary{font-weight:600;cursor:pointer;line-height:1.65}
 summary::marker{color:var(--blue)}
 details p{margin-top:12px}
+.rust{background:#eef8f6;border-left:3px solid #149080}
+.rust summary,.rust summary::marker{color:#075e55}
+.rust .fold{margin-bottom:0}
+@media(max-width:650px){
+  #beyond th{white-space:normal}
+  .rust{padding:13px}
+  .roadmap,.roadmap tbody,.roadmap tr,.roadmap td{display:block}
+  .roadmap thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .roadmap tr{margin-top:16px;border-bottom:1px solid var(--line)}
+  .roadmap td{padding:8px 10px;border:0;font-size:14px}
+  .roadmap td:first-child{width:100%;font-size:16px;background:#f4f7fb}
+  .roadmap td:nth-child(2)::before,.roadmap td:nth-child(3)::before{display:block;color:var(--teal);font-size:13px;font-weight:600}
+  .roadmap td:nth-child(2)::before{content:"仓库已做到哪里"}
+  .roadmap td:nth-child(3)::before{content:"下一步如何验证"}
+}
 pre{margin:14px 0;background:#172840;color:#eef5ff;border-radius:10px;overflow:auto;font:13px/1.8 var(--mono);padding:18px 20px;tab-size:4}
 .sample{margin:17px 0 21px;background:#15243e;border-radius:12px;overflow:hidden}
 .sample button{background:#203351;color:#ebf2ff;width:100%;display:flex;align-items:center;text-align:left;padding:12px 16px;gap:12px;font:13px/1.45 var(--mono)}
@@ -165,14 +180,6 @@ body:has(dialog[open]),body:has(nav.open){overflow:hidden}
 .routes a:nth-child(3n) i{color:#865116;background:#fff2d8}
 #start .note{margin:16px 0}
 @media(max-width:650px){.routes a{grid-template-columns:36px 1fr 16px;gap:5px 12px;padding:14px 2px}.routes i{width:36px;height:36px}.routes b{font-size:16px}.routes span{grid-column:2/-1}.routes a>.icon{grid-row:1;grid-column:3}.routes small{font-size:11px}}
-.exercise{border:1px solid #a8dacf;background:#f7fcfb;border-radius:14px;padding:20px;margin:25px 0 30px}
-.exercise h2{margin:0 0 10px;color:var(--teal);font-size:20px}
-.exercise details{background:#e6f5f0;padding:12px 15px;margin:10px 0 0}
-.exercise a[download]{display:inline-flex;align-items:center;gap:8px;font-weight:600;margin:12px 0}
-.exercise pre{white-space:pre-wrap;overflow-wrap:anywhere}
-.exercise .draft{white-space:pre;overflow:auto}
-#start .note a{display:inline-block;margin:0 9px 0 0;font-weight:600}
-@media(max-width:650px){.exercise{padding:13px}.exercise details{padding:10px}.exercise pre{padding:12px}.exercise h2{font-size:18px}}
 </style></head>
 
 <body>
@@ -195,9 +202,8 @@ body:has(dialog[open]),body:has(nav.open){overflow:hidden}
 <nav id="nav" aria-label="学习目录"></nav><div hidden id="veil"></div>
 <main><article>
 <section id="start" data-name="后端全景">
-<h1>读懂 Axes，自己写出核心逻辑</h1>
-<p class="lead">先用<a href="#map">进程与数据边界</a>认识整个后端，再选一条路线。读函数签名，预测输入输出，关掉实现自己写。最后用测试检查，再回到源码比较设计取舍。</p>
-<div class="note"><strong>想直接写 Rust？</strong> 从第一题开始。每题有可下载的单文件骨架、测试和折叠答案，只需本机 Rust 工具链。<br><a href="#bakery">01　游标分页</a> <a href="#claim">02　限领一次</a> <a href="#rooms">03　多端在线</a> <a href="#compensation">04　乱序补偿</a></div>
+<h1>Axes 后端源码学习与复习导读</h1>
+<p class="lead">先用<a href="#map">进程与数据边界</a>快速回忆整个后端的拆分，再按模块路线直达关键源码与状态流转。核心分布式链路可直接从<a href="#orders">订单推演</a>切入。</p>
 <div class="routes">
 <a href="#startup"><i><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.65" aria-hidden="true"><path d="M3 5h18v6H3zM3 14h18v6H3zM6 8h2m-2 9h2"/></svg></i><b>服务启动与 HTTP<small>Axum · JWT · Users</small></b><span>一个请求从哪个端口进入？谁验证身份，谁把错误转成响应？</span><svg class="icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><use href="#arr"/></svg></a>
 <a href="#bakery"><i><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.65" aria-hidden="true"><path d="M4 6v12a8 3 0 0 0 16 0V6M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0M4 12a8 3 0 0 0 16 0"/></svg></i><b>数据库与分页<small>PostgreSQL · SQLx</small></b><span>从插入一间面包店到翻页查询，读写连接池怎样影响读到的数据？</span><svg class="icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><use href="#arr"/></svg></a>
@@ -207,10 +213,11 @@ body:has(dialog[open]),body:has(nav.open){overflow:hidden}
 <a href="#orders"><i><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.65" aria-hidden="true"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M8 5l9 5"/></svg></i><b>订单与库存<small>Kafka · Outbox · Saga</small></b><span>逐步推演正常下单、缺货、超时、乱序。找出每一次提交，以及谁负责补偿。</span><svg class="icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><use href="#arr"/></svg></a>
 <a href="#signals"><i><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.65" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg></i><b>运行与交付<small>Tracing · Docker · K8s</small></b><span>从本地日志、测试到容器与探针，判断一次成功的检查能证明什么。</span><svg class="icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><use href="#arr"/></svg></a>
 </div>
-<h2>从读懂到自己写</h2>
-<ol><li><strong>先读签名与调用者。</strong> 把入参、返回值、失败分支和持久化副作用写在纸上。还没看函数体时，先猜三组输入输出。</li>
-<li><strong>合上实现再写。</strong> 四个下载题可在空目录完成。各章的「先自己写」还提供仓库函数练习。用独立练习副本保留原有调用者与测试，在里面替换目标函数体，避免覆盖工作区改动。</li>
-<li><strong>用失败证明测试有效。</strong> 先让测试在空实现上失败，再写到通过。检查测试数量，过滤后运行 0 个测试不能证明行为正确。最后给边界条件补一条自己的测试。</li></ol>
+<h2>如何用这份导读复习</h2>
+<ol><li><strong>先认边界再看代码。</strong> 先看进程入口、数据归属和事务提交点，快速把脑子里的系统结构对上号。</li>
+<li><strong>按链路对照关键片段。</strong> 点开行号，先读签名，猜出函数体，再对照实现。遇到难懂的类型，展开「Rust 实现解析」，读完后合上源码，用自己的话解释每个参数。</li>
+<li><strong>先过推演再看测试。</strong> 复习跨服务协作时，先用订单推演走一遍正常、缺货、超时和乱序，再对照集成测试断言确认系统真正保证了什么。</li></ol>
+<p>按 Rust 知识点复习，可以从<a href="#socket">聊天锁的作用域</a>、<a href="#rpc">固定 Future</a>、<a href="#outbox">事务借用</a>、<a href="#delivery">异步回调与取消</a>切入。最后一章列出了<a href="#beyond">分布式后端的后续学习顺序</a>。</p>
 <h2>在编辑器里打开哪几个文件？</h2>
 <div class="fold">
 <button class="jump" data-ref="root:1-9">先把五个包分成三个服务和两个共享库。</button>
@@ -261,14 +268,6 @@ body:has(dialog[open]),body:has(nav.open){overflow:hidden}
 <section id="startup" data-name="启动、配置与关闭">
 <h1>启动一个 API，为什么有两个端口？</h1>
 <p class="lead">从 services/api/src/main.rs 开始。先把函数分成准备依赖、启动监听、退出清理三段。再猜一下，读库连不上时，完全不用数据库的 Greeter 能启动吗？</p>
-<details><summary>先自己写 · 给配置加载器补上错误用例</summary>
-<p>从 cfg 的测试读出 from_lookup 的用法。在 config.rs 的测试模块里写一个新测试，只提供读库和 Redis 地址，检查缺少写库地址时的错误。再换成缺读库地址。</p><p><strong>验收</strong>　区分缺少哪个键。检查错误里包含对应键名。</p><pre>SQLX_OFFLINE=true cargo test --locked -p axes-api --lib config::tests</pre>
-<details><summary>提示</summary><p>把 lookup 想成只读字典，遇到缺项就返回 None。不要在并行测试中改全局环境变量。</p></details>
-<details><summary>对照仓库实现</summary>
-<div class="fold">
-<button class="jump" data-ref="cfg:28-39">给配置加载器补上错误用例。逐行对比自己的实现，解释每个差异。</button>
-</div>
-</details></details>
 <div class="sample" data-sample="api:19-29" data-picks="20,24,25,26,29"></div>
 <p>第 20 行要等整个 HTTP Router 构造成功，才会执行两个服务的并发启动。第 24 行的两个 Future 在同一进程里推进。某个分支返回错误时，try_join! 会提前返回，问号会跳过后面的显式 shutdown 调用。</p>
 <div class="fold">
@@ -296,14 +295,6 @@ body:has(dialog[open]),body:has(nav.open){overflow:hidden}
 <section id="http" data-name="路由、中间件与错误">
 <h1>沿着 GET /api/users/42 找到响应</h1>
 <p class="lead">先假设请求附带有效的 Bearer。把路径拆成前缀和剩余部分，再看处理函数参数。你可以在读业务代码前推断出它需要的依赖。</p>
-<details><summary>先自己写 · 独立写出一个路径参数处理函数</summary>
-<p>在练习副本的 users 模块里只保留 detail 签名，给定有效身份和 /api/users/42，函数应产生 Hello, user-42。无效路径参数应该在业务函数前失败。</p><p><strong>验收</strong>　再把 id 换成 7。不要把示例 42 写死。该模块暂无专用行为测试，可以仿照 route.rs 的 oneshot 新增。</p>
-<details><summary>提示</summary><p>Path(id) 已经解构出 i32。函数声明返回 AppResult&lt;String&gt;，不需要再解析字符串或访问数据库。</p></details>
-<details><summary>对照仓库实现</summary>
-<div class="fold">
-<button class="jump" data-ref="users:9-15">独立写出一个路径参数处理函数。逐行对比自己的实现，解释每个差异。</button>
-</div>
-</details></details>
 <div class="sample" data-sample="route:48-57" data-picks="51,56,57"></div>
 <p>第 51 行把 /api/users 交给子路由。子路由匹配 /{id}，通过 Claims 检查后，Path 把 42 转成 i32。最终得到一段问候文本。这里没有查询用户表。</p>
 <div class="fold">
@@ -355,40 +346,12 @@ body:has(dialog[open]),body:has(nav.open){overflow:hidden}
 <button class="jump" data-ref="order:86-96">用户有有效身份，能否查到别人的订单？</button>
 <button class="jump" data-ref="test:119-129">用 Bob 查询 Alice 的订单，读 404 断言。</button>
 </div>
-<div class="note">练习时只使用隔离开发环境。这里的用户表来自配置，Users 是演示接口。代码没有提供注册、持久化账户管理或角色权限系统。</div>
+<div class="note">本地运行只使用隔离开发环境。这里的用户表来自配置，Users 是演示接口。代码没有提供注册、持久化账户管理或角色权限系统。</div>
 <details><summary>登录地址返回 404 和返回 401，第一步应该分别看哪里？</summary><p>先确认请求发给主 API。404 查 route.rs 里的条件注册和演示用户表，401 查 login 对凭据的比较。访问受保护资源时的 401 则从 Claims 提取器开始查。</p></details>
 </section>
 <section id="bakery" data-name="SQLx 与游标分页" data-part="二　数据与并发">
 <h1>翻到第二页，为什么没有漏掉第三条？</h1>
 <p class="lead">假设面包店编号依次为 2、7、19。发出 GET /api/bakery?size=2。读 SQL 之前先猜，数据库会返回几行？客户端拿到的游标是 7 还是 19？</p>
-<div class="exercise">
-<h2>先自己写 · 从零写游标分页</h2>
-<p>只处理按 id 排好序的查询结果。size 已经规范化为正数，输入最多有 size + 1 个编号。返回本页编号，以及确实还有下一页时的游标。不要依赖编号连续。</p>
-<a download="page.rs" href="data:text/plain;charset=utf-8,fn%20page(mut%20ids%3A%20Vec%3Ci32%3E%2C%20size%3A%20usize)%20-%3E%20(Vec%3Ci32%3E%2C%20Option%3Ci32%3E)%20%7B%0A%20%20%20%20todo!()%0A%7D%0A%0A%23%5Btest%5D%0Afn%20one_extra()%20%7B%0A%20%20%20%20assert_eq!(page(vec!%5B2%2C%207%2C%2019%5D%2C%202)%2C%20(vec!%5B2%2C%207%5D%2C%20Some(7)))%3B%0A%7D%0A%23%5Btest%5D%0Afn%20exact_or_empty()%20%7B%0A%20%20%20%20assert_eq!(page(vec!%5B2%2C%207%5D%2C%202)%2C%20(vec!%5B2%2C%207%5D%2C%20None))%3B%0A%20%20%20%20assert_eq!(page(vec!%5B%5D%2C%202)%2C%20(vec!%5B%5D%2C%20None))%3B%0A%7D"><svg class="icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><use href="#code"/></svg> 下载 page.rs 练习骨架</a>
-<p>在空的练习目录运行下面的命令。第一次会在 <code>todo!()</code> 处失败。只补函数体，保留测试，再运行同一命令。</p>
-<pre>rustc --edition 2024 --test page.rs -o page_test &amp;&amp; ./page_test</pre>
-<details><summary>题目代码与验收测试</summary><pre class="draft">fn page(mut ids: Vec&lt;i32&gt;, size: usize) -&gt; (Vec&lt;i32&gt;, Option&lt;i32&gt;) {
-    todo!()
-}
-
-#[test]
-fn one_extra() {
-    assert_eq!(page(vec![2, 7, 19], 2), (vec![2, 7], Some(7)));
-}
-#[test]
-fn exact_or_empty() {
-    assert_eq!(page(vec![2, 7], 2), (vec![2, 7], None));
-    assert_eq!(page(vec![], 2), (vec![], None));
-}</pre></details>
-<details><summary>卡住时看提示</summary><p>先保留截断前能否翻页的判断。last() 借用最后一项，copied() 把它变成可随结果返回的 Option&lt;i32&gt;。</p></details>
-<details><summary>写完再对照参考实现</summary><pre class="draft">fn page(mut ids: Vec&lt;i32&gt;, size: usize) -&gt; (Vec&lt;i32&gt;, Option&lt;i32&gt;) {
-    let more = ids.len() &gt; size;
-    ids.truncate(size);
-    let next = if more { ids.last().copied() } else { None };
-    (ids, next)
-}</pre><p>试着把截断移到判断之前。哪条断言会失败？再把 Vec&lt;i32&gt; 换回仓库的 Vec&lt;Bakery&gt;，思考为什么代码要用 map 取 id。</p></details>
-</div>
-<h2>回到仓库，读真实实现</h2>
 <div class="fold">
 <button class="jump" data-ref="sql:1-6">从 public.bakery 找到自增主键。翻页不要求主键连续。</button>
 <button class="jump" data-ref="route:144-153">注意 layer 出现在三条写路由之后、两条读路由之前。这里的 GET 公开，三个 POST 需要身份。</button>
@@ -415,14 +378,6 @@ fn exact_or_empty() {
 <section id="leaderboard" data-name="Redis 热榜">
 <h1>热度加一之后，七天从何时算起？</h1>
 <p class="lead">先跟一次 POST /api/hot/42/incr，再读 GET /api/hot/top?limit=3。把 42 当成商品编号，留意同一张排行里有多少个 Redis 键。</p>
-<details><summary>先自己写 · 用 Result 收集排行榜</summary>
-<p>独立重写 build_hot_top_items。输入 Vec&lt;(String, f64)&gt;，输出 Result&lt;Vec&lt;HotScoreItem&gt;, AppError&gt;。保持顺序，遇到非法编号就让整个调用失败。</p><p><strong>验收</strong>　对照 tests/hot.rs 的两条断言路径。有效项保留分数与顺序，bad-id 产生状态 500 的错误。</p><pre>SQLX_OFFLINE=true cargo test --locked -p axes-api --lib build_hot_top_items</pre>
-<details><summary>提示</summary><p>先用 for 循环与问号写一版。再用 map 让每项产生 Result，用 collect 汇总，比较两版的错误传播。</p></details>
-<details><summary>对照仓库实现</summary>
-<div class="fold">
-<button class="jump" data-ref="hot:195-210">用 Result 收集排行榜。逐行对比自己的实现，解释每个差异。</button>
-</div>
-</details></details>
 <div class="fold">
 <button class="jump" data-ref="route:155-163">对照 incr 和 top 的路由。谁需要提供身份？</button>
 <button class="jump" data-ref="hot:18-21">找到唯一的排行榜键、默认分值、过期秒数和读取数量。</button>
@@ -448,58 +403,6 @@ fn exact_or_empty() {
 <section id="claim" data-name="Lua 与活动领取">
 <h1>只剩一份，Alice 连点两次会怎样？</h1>
 <p class="lead">从 POST /api/hot/stock/42/claim 出发。先找库存数，再找领取过的用户集合。要同时判断这两项并有条件地写入，业务分支就出现在 Lua 脚本里。</p>
-<div class="exercise">
-<h2>先自己写 · 从零写一次领取</h2>
-<p>用一个内存对象模拟单个商品。未初始化与售罄都返回 400，首领成功返回 200，重复领取返回 409。写完后解释为什么这段 Rust 只能模拟一个进程中的串行调用。</p>
-<a download="claim.rs" href="data:text/plain;charset=utf-8,use%20std%3A%3Acollections%3A%3AHashSet%3B%0A%0A%23%5Bderive(Default)%5D%0Astruct%20Item%20%7B%0A%20%20%20%20left%3A%20Option%3Cu32%3E%2C%0A%20%20%20%20users%3A%20HashSet%3CString%3E%2C%0A%7D%0A%0Aimpl%20Item%20%7B%0A%20%20%20%20fn%20claim(%26mut%20self%2C%20user%3A%20%26str)%20-%3E%20u16%20%7B%0A%20%20%20%20%20%20%20%20todo!()%0A%20%20%20%20%7D%0A%7D%0A%0A%23%5Btest%5D%0Afn%20last_one()%20%7B%0A%20%20%20%20let%20mut%20item%20%3D%20Item%3A%3Adefault()%3B%0A%20%20%20%20assert_eq!(item.claim(%22alice%22)%2C%20400)%3B%0A%20%20%20%20item.left%20%3D%20Some(1)%3B%0A%20%20%20%20assert_eq!(item.claim(%22alice%22)%2C%20200)%3B%0A%20%20%20%20assert_eq!(item.claim(%22alice%22)%2C%20409)%3B%0A%20%20%20%20assert_eq!(item.claim(%22bob%22)%2C%20400)%3B%0A%20%20%20%20assert_eq!(item.left%2C%20Some(0))%3B%0A%20%20%20%20assert_eq!(item.users.len()%2C%201)%3B%0A%7D"><svg class="icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><use href="#code"/></svg> 下载 claim.rs 练习骨架</a>
-<p>在空的练习目录运行下面的命令。第一次会在 <code>todo!()</code> 处失败。只补函数体，保留测试，再运行同一命令。</p>
-<pre>rustc --edition 2024 --test claim.rs -o claim_test &amp;&amp; ./claim_test</pre>
-<details><summary>题目代码与验收测试</summary><pre class="draft">use std::collections::HashSet;
-
-#[derive(Default)]
-struct Item {
-    left: Option&lt;u32&gt;,
-    users: HashSet&lt;String&gt;,
-}
-
-impl Item {
-    fn claim(&amp;mut self, user: &amp;str) -&gt; u16 {
-        todo!()
-    }
-}
-
-#[test]
-fn last_one() {
-    let mut item = Item::default();
-    assert_eq!(item.claim("alice"), 400);
-    item.left = Some(1);
-    assert_eq!(item.claim("alice"), 200);
-    assert_eq!(item.claim("alice"), 409);
-    assert_eq!(item.claim("bob"), 400);
-    assert_eq!(item.left, Some(0));
-    assert_eq!(item.users.len(), 1);
-}</pre></details>
-<details><summary>卡住时看提示</summary><p>先决定缺键时返回什么。再问自己，最后一份被 Alice 拿走后，应该先检查“余量为零”还是“已经领过”？成功前不要写入集合。</p></details>
-<details><summary>写完再对照参考实现</summary><pre class="draft">use std::collections::HashSet;
-
-#[derive(Default)]
-struct Item {
-    left: Option&lt;u32&gt;,
-    users: HashSet&lt;String&gt;,
-}
-
-impl Item {
-    fn claim(&amp;mut self, user: &amp;str) -&gt; u16 {
-        let Some(left) = self.left.as_mut() else { return 400 };
-        if self.users.contains(user) { return 409 }
-        if *left == 0 { return 400 }
-        *left -= 1;
-        self.users.insert(user.to_owned());
-        200
-    }
-}</pre><p>&amp;mut self 约束的是当前对象。两个 API 实例各自有一个 Item 时，两边都可能发出最后一份。对照 EVAL，找出真实系统在哪里串行执行这段判断。</p></details>
-</div>
-<h2>回到仓库，读真实实现</h2>
 <div class="fold">
 <button class="jump" data-ref="hot:177-183">把商品号 42 代入两条键名。第一个保存计数，第二个保存用户集合。</button>
 <button class="jump" data-ref="hot:126-140">EVAL 的 2 代表后续两个键。把它们分别连到 KEYS[1]、KEYS[2]，再把 claims.sub 连到 ARGV[1]。</button>
@@ -525,14 +428,6 @@ impl Item {
 <section id="socket" data-name="WebSocket 与背压" data-part="三　实时消息与 RPC">
 <h1>从一次握手到两条异步循环</h1>
 <p class="lead">读 WebSocket 时，把 HTTP 升级、身份验证、聊天协议分成三个时刻。浏览器显示连接已经打开时，服务端可能还在等第一条文本。</p>
-<details><summary>先自己写 · 让慢连接自行退出</summary>
-<p>保留 ChatRuntime::send 的签名。给定一组连接编号和一条 ChatEvent，序列化一次，对每个存在的 Peer 尝试投递。禁止在锁内等待套接字。</p><p><strong>验收</strong>　运行容量 1 的原测试。再给自己加一道断言，慢端排在前面时，正常端依旧能收到消息。</p><pre>SQLX_OFFLINE=true cargo test --locked -p axes-api --lib full_queue_disconnects</pre>
-<details><summary>提示</summary><p>先处理编码失败，再遍历接收者。队列无法接收时只取消对应 Peer，继续处理下一位。</p></details>
-<details><summary>对照仓库实现</summary>
-<div class="fold">
-<button class="jump" data-ref="chat:37-50">让慢连接自行退出。逐行对比自己的实现，解释每个差异。</button>
-</div>
-</details></details>
 <div class="fold">
 <button class="jump" data-ref="route:165-167">拼出 GET /api/chat/connect。</button>
 <button class="jump" data-ref="chat:117-134">最大消息大小 8192 字节。升级后 5 秒内第一帧必须是 token 文本，验证成功才进入 run_socket。</button>
@@ -559,62 +454,21 @@ impl Item {
 <button class="jump" data-ref="chat:182-188">取消、写循环结束、读循环结束任意一项触发后，都执行 disconnect。</button>
 <button class="jump" data-ref="chat:190-206">测试用容量 1 模拟慢端。检查第二次发送之后哪个令牌被取消。</button>
 </div>
+<details class="rust"><summary>Rust 实现解析 · Arc 共享了什么，Mutex 何时解锁？</summary>
+<p>沿着类型往里读。<code>AppState</code> 持有 <code>Arc&lt;ChatState&gt;</code>，里面的 <code>runtime</code> 是 <code>Mutex&lt;ChatRuntime&gt;</code>。多个连接共享同一份房间和连接表。克隆 Arc 只增加共享所有者，修改房间仍然要取得锁。</p>
+<div class="fold">
+<button class="jump" data-ref="route:24-29">找到 chat_service，区分应用共享的对象与单条连接的数据。</button>
+<button class="jump" data-ref="chat:112-115">锁包住整个 ChatRuntime。想想两个不同的房间能否同时修改它。</button>
+<button class="jump" data-ref="chat:136-159">用手指从第 139 行的左花括号跟到第 150 行，找出离开这个块的值。</button>
+</div>
+<p><code>lock().await</code> 等待取得锁。拿到的守卫 <code>rt</code> 留在块内，用来分配编号、登记连接、把 Connected 排进队列。第 149 行末尾没有分号，构造的用户对象成为整个块的值。第 150 行守卫被释放，后面的网络写入可以等待，其他连接也能继续修改房间。</p>
+<p><strong>合上源码想一想。</strong> 如果在持锁时逐个等待网络写入，一个慢客户端会让哪些人等待？沿着锁的范围推断，连另一个房间的新连接也可能被挡住。</p>
+</details>
 <details><summary>这个测试能证明其他人照常收到消息吗？</summary><p>测试只构造了一条连接，证明它在队列满后被取消。可再加一个正常接收者，断言它收到同一条广播且自己的取消令牌仍有效。</p></details>
 </section>
 <section id="rooms" data-name="房间事件与多端在线">
 <h1>两个标签页，一个在线用户</h1>
 <p class="lead">从 ChatHub 读一次进程内的事件驱动协作。用连接编号决定消息送到哪里，用用户编号判断谁在线。把这两个标识混在一起，会让关闭一个标签页看起来像整个人离开。</p>
-<div class="exercise">
-<h2>先自己写 · 从零写多端在线判定</h2>
-<p>维护一个房间的连接到用户映射。join 只在用户第一次出现时返回 true，leave 只在该用户最后一个连接离开时返回 true。假设连接号在其生命周期内只属于一个用户。</p>
-<a download="presence.rs" href="data:text/plain;charset=utf-8,use%20std%3A%3Acollections%3A%3AHashMap%3B%0A%0A%23%5Bderive(Default)%5D%0Astruct%20Room(HashMap%3Cu32%2C%20String%3E)%3B%0A%0Aimpl%20Room%20%7B%0A%20%20%20%20fn%20join(%26mut%20self%2C%20id%3A%20u32%2C%20user%3A%20%26str)%20-%3E%20bool%20%7B%0A%20%20%20%20%20%20%20%20todo!()%0A%20%20%20%20%7D%0A%20%20%20%20fn%20leave(%26mut%20self%2C%20id%3A%20u32)%20-%3E%20bool%20%7B%0A%20%20%20%20%20%20%20%20todo!()%0A%20%20%20%20%7D%0A%7D%0A%0A%23%5Btest%5D%0Afn%20two_tabs()%20%7B%0A%20%20%20%20let%20mut%20room%20%3D%20Room%3A%3Adefault()%3B%0A%20%20%20%20assert!(room.join(1%2C%20%22alice%22))%3B%0A%20%20%20%20assert!(!room.join(1%2C%20%22alice%22))%3B%0A%20%20%20%20assert!(!room.join(2%2C%20%22alice%22))%3B%0A%20%20%20%20assert!(room.join(3%2C%20%22bob%22))%3B%0A%20%20%20%20assert!(!room.leave(1))%3B%0A%20%20%20%20assert!(!room.leave(1))%3B%0A%20%20%20%20assert!(room.leave(2))%3B%0A%20%20%20%20assert!(room.leave(3))%3B%0A%7D"><svg class="icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><use href="#code"/></svg> 下载 presence.rs 练习骨架</a>
-<p>在空的练习目录运行下面的命令。第一次会在 <code>todo!()</code> 处失败。只补函数体，保留测试，再运行同一命令。</p>
-<pre>rustc --edition 2024 --test presence.rs -o presence_test &amp;&amp; ./presence_test</pre>
-<details><summary>题目代码与验收测试</summary><pre class="draft">use std::collections::HashMap;
-
-#[derive(Default)]
-struct Room(HashMap&lt;u32, String&gt;);
-
-impl Room {
-    fn join(&amp;mut self, id: u32, user: &amp;str) -&gt; bool {
-        todo!()
-    }
-    fn leave(&amp;mut self, id: u32) -&gt; bool {
-        todo!()
-    }
-}
-
-#[test]
-fn two_tabs() {
-    let mut room = Room::default();
-    assert!(room.join(1, "alice"));
-    assert!(!room.join(1, "alice"));
-    assert!(!room.join(2, "alice"));
-    assert!(room.join(3, "bob"));
-    assert!(!room.leave(1));
-    assert!(!room.leave(1));
-    assert!(room.leave(2));
-    assert!(room.leave(3));
-}</pre></details>
-<details><summary>卡住时看提示</summary><p>上线判断要在插入前做，下线判断要在删除后做。用 values().any(...) 搜索还有没有这个用户的连接。</p></details>
-<details><summary>写完再对照参考实现</summary><pre class="draft">use std::collections::HashMap;
-
-#[derive(Default)]
-struct Room(HashMap&lt;u32, String&gt;);
-
-impl Room {
-    fn join(&amp;mut self, id: u32, user: &amp;str) -&gt; bool {
-        let first = !self.0.values().any(|u| u == user);
-        self.0.insert(id, user.to_owned());
-        first
-    }
-    fn leave(&amp;mut self, id: u32) -&gt; bool {
-        let Some(user) = self.0.remove(&amp;id) else { return false };
-        !self.0.values().any(|u| u == &amp;user)
-    }
-}</pre><p>这个简化版只管理一个房间。回到 ChatHub，找出连接同时加入多个房间时，断开后如何找到所有受影响的房间。</p></details>
-</div>
-<h2>回到仓库，读真实实现</h2>
 <div class="fold">
 <button class="jump" data-ref="protocol:5-43">比较 ChatSessionUser 和 ChatUserSummary。快照、消息和成员变更里为什么都有 version？</button>
 <button class="jump" data-ref="hub:25-43">从连接查已加入房间，从房间查所有连接。画出这两个方向的索引。</button>
@@ -640,20 +494,12 @@ impl Room {
 <button class="jump" data-ref="ctest:153-164">从两标签页测试读到最后一次离开的行为。</button>
 <button class="jump" data-ref="ctest:63-105">从历史上限测试理解为什么快照不能恢复任意久以前的消息。</button>
 </div>
-<div class="note">横向扩容练习。假设 Alice 连到 Pod A，Bob 连到 Pod B。即使两人输入相同房间名，两个进程各自的 HashMap 也不会交换事件。先列出跨实例广播、在线状态、消息历史三项需求，再决定哪些数据需要共享或持久化。</div>
+<div class="note"><strong>横向扩容边界</strong>　假设 Alice 连到 Pod A，Bob 连到 Pod B。即使两人输入相同房间名，两个进程各自的 HashMap 也不会交换事件。多副本部署时需要额外解决跨实例广播、在线状态同步与消息历史持久化。</div>
 <details><summary>同一段聊天重连后，能靠旧 version 保证无遗漏吗？</summary><p>不能。最后一人离开会删除房间，重建后版本从头开始。进程重启也会丢失内存。当前实现适合学习单进程广播，无法承诺持久重放。</p></details>
 </section>
 <section id="rpc" data-name="gRPC 与 Protobuf">
 <h1>从 SayHello 找到 Rust 的 say_hello</h1>
 <p class="lead">从协议开始，沿着构建脚本、生成代码、业务实现和服务注册走一遍。这里的 Greeter 是一个独立示例，与主 API 共用进程。订单和库存的协作走 Kafka。</p>
-<details><summary>先自己写 · 从路径拆出服务名和方法名</summary>
-<p>重写 fn parse_grpc_path(path: &amp;str) -&gt; (String, String)。输入 /greeter.v1.Greeter/SayHello 时拆出两段。没有分隔符时第一个值用 unknown，第二个值保留去掉前导斜线的路径。</p><p><strong>验收</strong>　仓库测试覆盖标准路径。再补一个只有方法名的输入，验证回退分支。</p><pre>SQLX_OFFLINE=true cargo test --locked -p axes-service-runtime --lib parses_grpc_service</pre>
-<details><summary>提示</summary><p>先处理开头的斜线，再按第一个分隔符分割。注意返回值要求拥有所有权。</p></details>
-<details><summary>对照仓库实现</summary>
-<div class="fold">
-<button class="jump" data-ref="gobs:108-114">从路径拆出服务名和方法名。逐行对比自己的实现，解释每个差异。</button>
-</div>
-</details></details>
 <div class="fold">
 <button class="jump" data-ref="proto:1-15">写下包名 greeter.v1、服务 Greeter、方法 SayHello。请求和响应各有一个字段，数字 1 是各自消息内的字段编号。</button>
 <button class="jump" data-ref="build:7-16">Cargo 构建脚本找到随依赖提供的 protoc，编译 greeter.proto。为什么源目录里没有手写的 HelloReply 定义？</button>
@@ -662,6 +508,19 @@ impl Room {
 <button class="jump" data-ref="greeter:19-21">追到包装服务的 GreeterServer。</button>
 <button class="jump" data-ref="grpc:7-16">注册 Tower 观测层、业务服务与退出信号。在这里找不到 Axum 的 HTTP 子路由。</button>
 </div>
+<details class="rust"><summary>Rust 实现解析 · 从里向外拆开 Pin&lt;Box&lt;dyn Future&gt;&gt;</summary>
+<p>先看第 49 行的关联类型，再看第 55 行。调用 <code>call</code> 立即得到 <code>Self::Future</code>，等它完成，才得到 <code>Result&lt;Self::Response, Self::Error&gt;</code>。这个响应还带着一个需要继续读取的 Body。</p>
+<div class="fold">
+<button class="jump" data-ref="gobs:39-55">把 Self::Response 替换成第 47 行的具体类型，读出 Future 最终交付什么。</button>
+<button class="jump" data-ref="gobs:69-104">先取出内层 Future，再用 async move 持有它。跟踪成功与失败分支分别返回什么。</button>
+</div>
+<ol>
+<li><code>dyn Future</code> 隐去异步块生成的具体类型。这样可以给 Service 的关联类型写出一个固定名字。<code>Send</code> 允许这个 Future 在线程之间转移。</li>
+<li><code>Box</code> 在堆上拥有这个 Future。即使具体状态机大小不同，调用方也可以持有大小已知的指针。</li>
+<li><code>Pin</code> 让需要稳定地址的状态机可以安全地被轮询。移动外层指针时，堆里的状态机仍在原处。第 73 行的 <code>Box::pin</code> 完成装箱和固定。</li>
+</ol>
+<p><strong>为什么先调用 inner.call？</strong> 第 70 行先借用服务取得 Future，再把 Future 移入异步块。这样返回的任务不必一直借用 <code>&amp;mut self</code>。这个实现用一次装箱和动态分派，换来容易表达的返回类型。可对照 <a href="https://doc.rust-lang.org/std/pin/index.html">Rust 的 Pin 说明</a>。</p>
+</details>
 <h2>跟踪一次调用的完成时刻</h2>
 <p>把 <code>/greeter.v1.Greeter/SayHello</code> 代入解析函数。HTTP 响应已经开始时，RPC 的最终状态还可能出现在末尾的 trailers 中。观测层因此要包装响应体。</p>
 <div class="sample" data-sample="gobs:122-129" data-picks="126,128"></div>
@@ -751,14 +610,6 @@ impl Room {
 <section id="request" data-name="HTTP 与请求幂等">
 <h1>两次 POST，应该有几笔订单？</h1>
 <p class="lead">先在纸上写下 Alice、请求 K、商品 AXE-1 和数量 1。沿着参数往下追，每看到一个新 ID 就问，它要识别哪一种重复？</p>
-<details><summary>先自己写 · 写校验函数，决定谁拥有字符串</summary>
-<p>重写 CreateOrderRequest::validate。清理 SKU 前后空白，拒绝空值、超过 128 字节和数量非正的请求，成功返回规范化后的 Self。</p><p><strong>验收</strong>　原测试覆盖空白、修剪和零数量。另加多字节 SKU 恰好跨过 128 字节的例子。</p><pre>SQLX_OFFLINE=true cargo test --locked -p axes-orders --lib validates_order</pre>
-<details><summary>提示</summary><p>trim 给出借用的切片。思考把它放回拥有 String 的结构体时为什么要转换，以及为什么参数是 mut self。</p></details>
-<details><summary>对照仓库实现</summary>
-<div class="fold">
-<button class="jump" data-ref="model:30-41">写校验函数，决定谁拥有字符串。逐行对比自己的实现，解释每个差异。</button>
-</div>
-</details></details>
 <div class="fold">
 <button class="jump" data-ref="http:51-71">从 router 到 app，确认写库连接池、超时秒数和共享验签密钥怎样进入处理函数。</button>
 <button class="jump" data-ref="auth:55-70">Claims 从 Bearer 得到 sub。找不到有效身份时，请求在进入业务函数前就返回 401。</button>
@@ -787,17 +638,9 @@ impl Room {
 <section id="contracts" data-name="命令、事件与契约">
 <h1>先把消息读成一句话</h1>
 <p class="lead">“请帮订单 O 留一件货”和“货已经留好了”长得很像。区分这两句话，是理解事件驱动开发的第一步。</p>
-<details><summary>先自己写 · 重写消费者的消息校验</summary>
-<p>在 impl&lt;T&gt; Event&lt;T&gt; 内写 valid(&amp;self) -&gt; bool。数量必须为正，SKU 不为空，也不能带首尾空白。它应同时适用于命令和结果。</p><p><strong>验收</strong>　当前测试覆盖数量和序列化往返。给命令和结果各加一条带空格的 SKU，断言两者都拒绝。</p><pre>SQLX_OFFLINE=true cargo test --locked -p axes-contracts --lib invalid_quantity</pre>
-<details><summary>提示</summary><p>不要修改消息。HTTP 入口可以规范化，消息接收端只判断已经持久化的内容是否符合契约。</p></details>
-<details><summary>对照仓库实现</summary>
-<div class="fold">
-<button class="jump" data-ref="event:25-29">重写消费者的消息校验。逐行对比自己的实现，解释每个差异。</button>
-</div>
-</details></details>
 <div class="sample" data-sample="event:13-23" data-picks="14,20"></div>
 <p><strong>命令 Command</strong> 指定希望执行的动作。Orders 发出 Reserve 或 Release，Inventory 有权根据自己的数据决定怎样处理。<strong>结果消息 Result</strong> 报告已经发生的事实。Reserved 和 InsufficientStock 是对预留请求的两种回答。</p>
-<p>仓库统一用 <code>Event&lt;T&gt;</code> 做信封。即使类型名叫 Event，仍要看 action 才知道语义。这条流程采用异步命令与结果消息，属于消息驱动协作。如果要让通知和统计各自订阅订单确认事件，两者应该分别拥有独立的消费组。这样统计处理慢了，通知仍能按自己的进度继续。<a href="#verify">开发练习</a>会带你设计这个扩展。</p>
+<p>仓库统一用 <code>Event&lt;T&gt;</code> 做信封。即使类型名叫 Event，仍要看 action 才知道语义。这条流程采用异步命令与结果消息，属于消息驱动协作。如果要让通知和统计各自订阅订单确认事件，两者应该分别拥有独立的消费组。这样统计处理慢了，通知仍能按自己的进度继续。</p>
 <h2>从 JSON 反推类型</h2>
 <pre>{"message_id":"M1","order_id":"O1","sku":"AXE-1",
  "quantity":1,"action":"Reserve"}
@@ -814,19 +657,11 @@ impl Room {
 <h2>改契约之前，先看消费者</h2>
 <p>假设增加一个 <code>Backordered</code> 结果。旧枚举无法反序列化这个值，现有消费逻辑会把它当坏消息。设计时先定义业务状态、升级消费者并验证旧消息，再让生产者发送新值。若语义根本改变，应明确新旧 topic 的切换与旧消息处理办法。</p>
 <div class="note">这里没有 Event Sourcing。订单详情查询直接读取 orders 表，系统也没有通过重放事件重建订单。Outbox 的任务是可靠地交付消息。</div>
-<details><summary>想加一个“订单已确认”的通知，直接监听 Reserved 可以吗？</summary><p>有风险。订单可能已经超时，库存预留成功也不会让它变成 Confirmed。应该由 Orders 在确认订单的事务中记录确认事件。这是扩展练习，当前仓库没有该事件。</p></details>
+<details><summary>想加一个“订单已确认”的通知，直接监听 Reserved 可以吗？</summary><p>有风险。订单可能已经超时，库存预留成功也不会让它变成 Confirmed。应该由 Orders 在确认订单的事务中记录确认事件。当前仓库尚未实现该事件。</p></details>
 </section>
 <section id="outbox" data-name="事务与 Outbox">
 <h1>数据库提交了，消息却没发出去</h1>
 <p class="lead">把断点放在写库和发 Kafka 之间。只要进程能在这里退出，你就能解释为什么需要 Transactional Outbox。</p>
-<details><summary>先自己写 · 写出一条可随业务回滚的消息</summary>
-<p>只看 enqueue 的函数签名和 outbox 表结构。在练习文件中写出 SQL 与绑定顺序。调用方会传入未提交的事务，函数中不能创建连接、独立提交或访问 Kafka。</p><p><strong>验收</strong>　标出哪一行保存 message_id，哪一行会把错误传给创建订单的调用者。再按订单测试章节的回滚练习设计故障用例。</p>
-<details><summary>提示</summary><p>先把四个值写成清单，再选出执行 SQL 的连接。考虑序列化失败时如何让调用方停止提交。</p></details>
-<details><summary>对照仓库实现</summary>
-<div class="fold">
-<button class="jump" data-ref="msg:65-78">写出一条可随业务回滚的消息。逐行对比自己的实现，解释每个差异。</button>
-</div>
-</details></details>
 <table><thead><tr><th>写法</th><th>如果中间崩溃</th></tr></thead><tbody><tr><td>先提交订单，再发送</td><td>数据库里有订单，库存侧可能永远不知道它。</td></tr><tr><td>先发消息，再提交订单</td><td>库存可能已扣，订单却因为本地事务失败而不存在。</td></tr><tr><td>订单和待发记录一起提交</td><td>提交前中断，两者都不生效。提交后中断，可以从表中找回待发命令。</td></tr></tbody></table>
 <h2>第一遍只追一个变量 tx</h2>
 <div class="sample" data-sample="order:64-71" data-picks="67,68"></div>
@@ -839,7 +674,16 @@ impl Room {
 <h2>第二遍找三个不同的“成功”</h2>
 <ol><li><strong>HTTP 201</strong> 表示本地订单和待发命令持久化。</li><li><strong>published_at 有值</strong> 表示发送端拿到成功回执并写回数据库。</li><li><strong>Confirmed</strong> 表示订单侧接受库存成功结果，且当时未超时。</li></ol>
 <p>这三个时刻之间可以相隔几秒甚至更久。产品若想展示“处理中”，可以从 Pending 开始轮询详情。接口超时只能说明客户端没拿到结果。</p>
-<div class="note"><strong>Rust 阅读提示</strong>　<code>&amp;mut tx</code> 把事务借给辅助函数，辅助函数里的 <code>&amp;mut **tx</code> 解引用到同一底层连接。读 SQL 时先找执行目标，再看 <code>.await?</code> 把错误传给谁。</div>
+<details class="rust"><summary>Rust 实现解析 · 为什么同一个事务有时写 &amp;mut *tx，有时写 &amp;mut **tx？</summary>
+<p>先找变量的类型。两个函数里都叫 <code>tx</code>，但一个持有事务，另一个只借用了事务。</p>
+<div class="fold">
+<button class="jump" data-ref="order:51-68">第 51 行创建事务。比较第 64 行的查询参数、第 67 行传给 enqueue 的参数和第 68 行的提交。</button>
+<button class="jump" data-ref="msg:65-78">第 66 行的类型已经有一层可变引用。把它代入第 74 行的 execute。</button>
+</div>
+<p>调用者持有 <code>Transaction</code>。在 <code>&amp;mut *tx</code> 中，星号通过事务的可变解引用找到底层 PostgreSQL 连接，外面的 <code>&amp;mut</code> 临时借用这条连接。</p>
+<p>进入 <code>enqueue</code> 后，参数是 <code>&amp;mut Transaction</code>。从右往左读 <code>&amp;mut **tx</code>，最靠近 tx 的星号先解开参数引用，第二个星号再找到连接，最后重新借用连接执行 INSERT。整个过程都在同一笔事务内。</p>
+<p><strong>谁能决定提交？</strong> 写入成功后，借用结束，调用者仍持有事务，可以执行 <code>tx.commit()</code>。若写入失败，<code>.await?</code> 逐层返回错误，走不到提交。把参数改成按值传递，调用者就不能再直接使用已经移动的 tx。</p>
+</details>
 <details><summary>第 67 行之后进程退出，库存会扣吗？</summary><p>要看事务是否实际提交。已经插入 Outbox 但还没提交时，两次写入都不会保留。若提交已经生效，只是 HTTP 响应丢了，Worker 仍能发送。客户端应用原键重试。</p></details>
 </section>
 <section id="delivery" data-name="Kafka 与消息投递">
@@ -854,6 +698,28 @@ impl Room {
 <tr><td>axes-orders-v2</td><td>inventory.results.v2</td><td>inventory.commands.v2</td></tr>
 <tr><td>axes-inventory-v2</td><td>inventory.commands.v2</td><td>inventory.results.v2</td></tr></tbody></table>
 <p>Topic 是消息流，分区是流的一部分，offset 是记录在该分区中的位置。消费者组维护自己读到哪里。两个 Worker 都是生产者，也都是消费者。<code>tokio::select!</code> 让发布循环、消费循环和关闭信号在同一任务里并发推进。</p>
+<details class="rust"><summary>Rust 实现解析 · impl AsyncFn 如何让两个 Worker 共用消费循环？</summary>
+<p>先忽略 Kafka 配置，只读 <code>run_worker</code> 第 100 行。调用者传入一个可以反复调用的异步处理函数。它借用连接池和一条事件，调用后得到 Future，等待完成才拿到 <code>anyhow::Result&lt;Outcome&gt;</code>。</p>
+<div class="fold">
+<button class="jump" data-ref="msg:95-105">把 handle 参数读成一个匿名泛型参数。注意 T 只出现在事件类型里。</button>
+<button class="jump" data-ref="iw:13-20">库存侧传入 handle_command，T 是 InventoryCommand。</button>
+<button class="jump" data-ref="ow:26-29">订单侧传入 apply_inventory_result_message，T 是 InventoryResult。</button>
+<button class="jump" data-ref="msg:246-257">第 251 行按 T 解析消息，第 257 行才真正调用处理函数。</button>
+</div>
+<p>编译器根据每个调用点的函数签名推断 T 和处理函数的具体类型，再为具体类型组合生成代码。这里可以静态分派，不需要像 gRPC 中间件那样把 Future 装箱。处理函数返回的 Future 可以在这次调用期间借用事件，消费循环等待它完成后再继续。</p>
+<p><strong>合上源码试着判断。</strong> 把 Inventory 的处理函数传给使用 <code>Domain::Orders</code> 的调用会怎样？只要让编译器推断 T，这种搭配仍能通过类型检查。Domain 是运行时值，决定订阅哪个 topic。若收到 Reserved，按命令枚举解析就会失败。对照 <a href="https://doc.rust-lang.org/std/ops/trait.AsyncFn.html">AsyncFn</a> 和<a href="#errors">坏消息处理</a>检查自己的答案。</p>
+</details>
+<details class="rust"><summary>Rust 实现解析 · tokio::select! 怎样推进三个 Future，停机时会留下什么？</summary>
+<p>先把第 116–120 行拆成三条等待路径。一个等取消信号，一个循环发布，一个循环消费。它们由同一个任务并发轮询。某条路径等待 I/O 并让出执行权时，其他路径就有机会推进。若其中一条同步阻塞线程，另两条也得等。</p>
+<div class="fold">
+<button class="jump" data-ref="msg:116-121">看三个分支各自返回什么。一次发布完成会让整个 publish_loop 返回吗？</button>
+<button class="jump" data-ref="msg:123-133">ticker 唤醒一次只推进一轮循环。循环还在，select! 就不会因这一轮结束而退出。</button>
+<button class="jump" data-ref="msg:195-205">把停机点放在 Kafka 接收之后、published_at 更新之前。</button>
+<button class="jump" data-ref="msg:229-243">再把停机点放在业务事务提交之后、offset 提交之前。</button>
+</div>
+<p>取消分支被选中时，<code>run_worker</code> 返回，另外两个分支里尚未完成的 Future 被丢弃。这个版本没有等它们做完当前批次。丢弃 Future 不会撤销已提交的数据库事务，也不能收回已经发出的消息。</p>
+<p><strong>重启后分别看哪张表？</strong> 第一处停机可能使 Outbox 在租期结束后重发。第二处可能让消费组再次读到同一条消息，此时查 Inbox 的 message_id。再对照 <a href="https://docs.rs/tokio/latest/tokio/macro.select.html">Tokio 的取消语义</a>，解释优雅排空为什么仍要保留去重。</p>
+</details>
 <h2>发布和标记之间有一个窗口</h2>
 <div class="sample" data-sample="msg:195-205" data-picks="196,199,201"></div>
 <p>第 196 行用订单号作为 key。同订单的消息在固定分区策略下通常落在同一分区，但 Kafka 只能保留进入分区的先后。它无法把数据库中本来更早、后来才重试成功的 Reserve 自动排到 Release 前面。</p>
@@ -869,14 +735,6 @@ impl Room {
 <section id="inventory" data-name="Inbox 与并发扣减" data-part="五　失败与恢复">
 <h1>一次交付与一次业务效果</h1>
 <p class="lead">库存还剩一件。现在有三种情况，同一条消息来了两次，同一笔订单换了消息号再来，两笔不同订单同时来。每种情况都应由不同的约束处理。</p>
-<details><summary>先自己写 · 不用预查就判断消息是否首次到达</summary>
-<p>用同一条 SQL 完成 first_delivery。已知 inbox.message_id 是主键，返回类型是 sqlx::Result&lt;bool&gt;。不得先查后写。</p><p><strong>验收</strong>　在纸上依次推导首次插入、同一消息重试、首次事务回滚后重试。应分别得到 true、false、true。真实数据库行为需要独立集成环境验证。</p>
-<details><summary>提示</summary><p>用 ON CONFLICT DO NOTHING，再从执行结果判断是否发生插入。不要在此函数提交事务。</p></details>
-<details><summary>对照仓库实现</summary>
-<div class="fold">
-<button class="jump" data-ref="msg:80-86">不用预查就判断消息是否首次到达。逐行对比自己的实现，解释每个差异。</button>
-</div>
-</details></details>
 <p>Inbox 是接收端的去重表。和记录“还要发什么”的 Outbox 放在一起看，更容易理解为什么两边都有这两张表。</p>
 <div class="fold">
 <button class="jump" data-ref="msg:246-261">反序列化 Event，检查数量和 SKU，再执行 handle(pool, e)。将 handle 换成上一章找到的 handle_command。</button>
@@ -926,76 +784,6 @@ impl Room {
 <section id="compensation" data-name="超时、乱序与补偿">
 <h1>让 Release 比 Reserve 先到</h1>
 <p class="lead">最值得读的反常路径是，订单已经取消，库存服务却从未见过它。现在如果忽略这条释放命令，稍后重试成功的 Reserve 会悄悄扣掉库存。</p>
-<div class="exercise">
-<h2>先自己写 · 从零写乱序补偿</h2>
-<p>单订单、单商品、数量固定为一件。命令可以重复和乱序。无论先预留还是先释放，只要处理过释放，就不能再扣减。若首次预留时缺货，后续重投不能改变拒绝结果。</p>
-<a download="reservation.rs" href="data:text/plain;charset=utf-8,%23%5Bderive(Debug%2C%20PartialEq)%5D%0Aenum%20State%20%7B%20New%2C%20Reserved%2C%20Rejected%2C%20Released%20%7D%0A%23%5Bderive(Clone%2C%20Copy)%5D%0Aenum%20Command%20%7B%20Reserve%2C%20Release%20%7D%0Ause%20Command%3A%3A*%3B%0Ause%20State%3A%3A*%3B%0A%0Afn%20apply(state%3A%20%26mut%20State%2C%20left%3A%20%26mut%20u32%2C%20cmd%3A%20Command)%20%7B%0A%20%20%20%20todo!()%0A%7D%0A%0A%23%5Btest%5D%0Afn%20repeats_and_reordering()%20%7B%0A%20%20%20%20for%20commands%20in%20%5B%5BReserve%2C%20Reserve%2C%20Release%2C%20Release%5D%2C%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%5BRelease%2C%20Reserve%2C%20Release%2C%20Reserve%5D%5D%20%7B%0A%20%20%20%20%20%20%20%20let%20(mut%20state%2C%20mut%20left)%20%3D%20(New%2C%201)%3B%0A%20%20%20%20%20%20%20%20for%20cmd%20in%20commands%20%7B%0A%20%20%20%20%20%20%20%20%20%20%20%20apply(%26mut%20state%2C%20%26mut%20left%2C%20cmd)%3B%0A%20%20%20%20%20%20%20%20%20%20%20%20assert!(left%20%3C%3D%201)%3B%0A%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%20%20assert_eq!((state%2C%20left)%2C%20(Released%2C%201))%3B%0A%20%20%20%20%7D%0A%7D%0A%23%5Btest%5D%0Afn%20reserve_once()%20%7B%0A%20%20%20%20let%20(mut%20state%2C%20mut%20left)%20%3D%20(New%2C%201)%3B%0A%20%20%20%20apply(%26mut%20state%2C%20%26mut%20left%2C%20Reserve)%3B%0A%20%20%20%20apply(%26mut%20state%2C%20%26mut%20left%2C%20Reserve)%3B%0A%20%20%20%20assert_eq!((state%2C%20left)%2C%20(Reserved%2C%200))%3B%0A%7D%0A%23%5Btest%5D%0Afn%20rejection_sticks()%20%7B%0A%20%20%20%20let%20(mut%20state%2C%20mut%20left)%20%3D%20(New%2C%200)%3B%0A%20%20%20%20apply(%26mut%20state%2C%20%26mut%20left%2C%20Reserve)%3B%0A%20%20%20%20left%20%3D%201%3B%0A%20%20%20%20apply(%26mut%20state%2C%20%26mut%20left%2C%20Reserve)%3B%0A%20%20%20%20apply(%26mut%20state%2C%20%26mut%20left%2C%20Release)%3B%0A%20%20%20%20assert_eq!((state%2C%20left)%2C%20(Rejected%2C%201))%3B%0A%7D"><svg class="icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><use href="#code"/></svg> 下载 reservation.rs 练习骨架</a>
-<p>在空的练习目录运行下面的命令。第一次会在 <code>todo!()</code> 处失败。只补函数体，保留测试，再运行同一命令。</p>
-<pre>rustc --edition 2024 --test reservation.rs -o reservation_test &amp;&amp; ./reservation_test</pre>
-<details><summary>题目代码与验收测试</summary><pre class="draft">#[derive(Debug, PartialEq)]
-enum State { New, Reserved, Rejected, Released }
-#[derive(Clone, Copy)]
-enum Command { Reserve, Release }
-use Command::*;
-use State::*;
-
-fn apply(state: &amp;mut State, left: &amp;mut u32, cmd: Command) {
-    todo!()
-}
-
-#[test]
-fn repeats_and_reordering() {
-    for commands in [[Reserve, Reserve, Release, Release],
-                     [Release, Reserve, Release, Reserve]] {
-        let (mut state, mut left) = (New, 1);
-        for cmd in commands {
-            apply(&amp;mut state, &amp;mut left, cmd);
-            assert!(left &lt;= 1);
-        }
-        assert_eq!((state, left), (Released, 1));
-    }
-}
-#[test]
-fn reserve_once() {
-    let (mut state, mut left) = (New, 1);
-    apply(&amp;mut state, &amp;mut left, Reserve);
-    apply(&amp;mut state, &amp;mut left, Reserve);
-    assert_eq!((state, left), (Reserved, 0));
-}
-#[test]
-fn rejection_sticks() {
-    let (mut state, mut left) = (New, 0);
-    apply(&amp;mut state, &amp;mut left, Reserve);
-    left = 1;
-    apply(&amp;mut state, &amp;mut left, Reserve);
-    apply(&amp;mut state, &amp;mut left, Release);
-    assert_eq!((state, left), (Rejected, 1));
-}</pre></details>
-<details><summary>卡住时看提示</summary><p>画四行两列的表，行是当前状态，列是命令。只有两格能修改库存数。还有一格只改为 Released，库存总数不动。</p></details>
-<details><summary>写完再对照参考实现</summary><pre class="draft">#[derive(Debug, PartialEq)]
-enum State { New, Reserved, Rejected, Released }
-#[derive(Clone, Copy)]
-enum Command { Reserve, Release }
-use Command::*;
-use State::*;
-
-fn apply(state: &amp;mut State, left: &amp;mut u32, cmd: Command) {
-    match (&amp;*state, cmd) {
-        (New, Reserve) if *left &gt; 0 =&gt; {
-            *left -= 1;
-            *state = Reserved;
-        }
-        (New, Reserve) =&gt; *state = Rejected,
-        (New, Release) =&gt; *state = Released,
-        (Reserved, Release) =&gt; {
-            *left += 1;
-            *state = Released;
-        }
-        _ =&gt; {}
-    }
-}</pre><p>把每个分支对应到真实 SQL。这里省略了 message_id、商品校验、并发和持久化。再解释数据库里的哪两个唯一键、哪一条条件 UPDATE 和哪次提交补上了这些保证。</p></details>
-</div>
-<h2>回到仓库，读真实实现</h2>
 <h2>先在订单侧找两个超时入口</h2>
 <div class="fold">
 <button class="jump" data-ref="ow:16-29">扫描每秒一次，和收发消息并行。关闭进程后，扫描也会停止。</button>
@@ -1070,7 +858,7 @@ fn apply(state: &amp;mut State, left: &amp;mut u32, cmd: Command) {
 <button class="jump" data-ref="log:119-145">定位 body、trace_id、span_id、resource 和 attributes。无活动上下文时 ID 可以为空。</button>
 <button class="jump" data-ref="metrics:69-107">比较 HTTP 与 RPC 维度。未初始化时提前返回，调用 record 函数并不代表已有指标可查询。</button>
 </div>
-<div class="note">离线练习。给定一个慢请求，先从响应头找 trace_id，再找完成日志里的 duration_ms。这里没有给每条 Redis 命令建立独立 Span，所以它只能证明整个请求慢。要区分排队、网络和 Redis 执行，还需要更细的计时证据。</div>
+<div class="note"><strong>排查思路</strong>　给定一个慢请求，先从响应头找 trace_id，再找完成日志里的 duration_ms。这里没有给每条 Redis 命令建立独立 Span，所以它只能证明整个请求慢。要区分排队、网络和 Redis 执行，还需要更细的计时证据。</div>
 <details><summary>看到一条耗时 900 ms 的日志，能说这个接口的 p95 是 900 ms 吗？</summary><p>不能。它只描述一次请求。需要先限定时间窗口、路由和统计样本，再从样本分布计算分位数。下一章沿真实日志追踪一次跨进程调用。</p></details>
 </section>
 <section id="trace" data-name="跨进程追踪">
@@ -1108,7 +896,7 @@ grep -h '^{' logs/*.jsonl | jq -r --arg id "$trace_id" '
 </div>
 <details><summary>为什么不能把 trace_id 直接拿来做订单幂等键？</summary><p>同一购买意图重试时可以产生新 Trace。反过来，一个上游 Trace 也可以包含多次操作。业务判重应由用户与请求键承担。</p></details>
 </section>
-<section id="verify" data-name="订单测试与通知设计">
+<section id="verify" data-name="订单集成测试">
 <h1>从测试反推系统承诺</h1>
 <p class="lead">先读断言，遮住实现，写下你预期的数据库状态。再把执行路径和答案对照。这样可以分清哪些保证来自代码，哪些只存在于设计图里。</p>
 <div class="fold">
@@ -1125,14 +913,14 @@ grep -h '^{' logs/*.jsonl | jq -r --arg id "$trace_id" '
 <button class="jump" data-ref="lab:112-134">查看 Redis 与 PostgreSQL + Kafka 测试的单独运行命令。</button>
 <button class="jump" data-ref="test:30-43">看 Router::oneshot 如何在不监听真实端口的情况下验证响应与 Trace ID。</button>
 </div>
-<h2>练习一　验证事务回滚</h2>
-<p>在隔离测试里，让库存写结果 Outbox 时明确失败。先预测四张表各自的变化，再恢复写入，把相同 message_id 的 Reserve 重送一遍。这个故障注入练习尚未包含在现有测试中。</p>
-<details><summary>验收标准</summary><p>失败后库存未减少，Inbox 没留下已处理标记，reservations 没有这次新增的预留，Outbox 无结果。修复后重投能成功，第二次成功投递同一消息也不能再扣一次。</p></details>
-<h2>练习二　设计一个确认通知</h2>
-<p>需求是只对已确认订单发送一次通知。先列出“谁发布、哪次提交、谁订阅、怎样重试”，再考虑写代码。</p>
-<ol><li>在 Orders 的终态转换分支中定位第一次写入 Confirmed 的位置。已取消、重复结果、拒绝都不能触发通知。</li><li>定义 OrderConfirmed 事实并在同一事务中写入待发记录。通知消费者不要依赖库存侧 Reserved。</li><li>留意现有 run_worker 把一个域的 Outbox 全部发向同一 topic。先设计独立的目的地和契约，再增加生产者。通知消费者需要自己的消费组与去重存储。</li><li>把测试写成四个场景，正常、重放、取消后迟到、外部发送成功但本地记账前退出。最后一种还需要下游支持稳定的幂等键或对账。</li></ol>
-<div class="note">这个练习揭示了当前架构的边界。Inbox 可以保护同一数据库里的事务，不能单独保证一次外部通知只被发送一次。仓库当前没有通知服务。</div>
-<details><summary>如果今天只能写一个回归测试，哪一个最能暴露超时逻辑缺陷？</summary><p>让截止时间已经过去，先不运行扫描，直接送达 Reserved。断言订单是 Cancelled，并且恰好有一条 Release。再重放回执，确认终态和释放数量不变。现有测试覆盖了第一部分，可以补上最后的计数断言。</p></details>
+<details><summary>订单已取消，测试能证明只发起过一次 Release 吗？</summary>
+<p>现有场景让订单先过期，在扫描前送达 Reserved。测试确认订单变为 Cancelled，并能查到该订单的 Release。辅助函数用 <code>fetch_one</code> 取一条记录，即使有两条也可能通过。</p>
+<div class="fold">
+<button class="jump" data-ref="test:187-209">读第 202 行。断言比较的是订单号，还是消息条数？</button>
+<button class="jump" data-ref="test:53-63">检查 command 的 SQL 和取值方式，判断它可以证明什么。</button>
+</div>
+<p>要验证“只写入一次”，可以按订单号和动作统计 Outbox 行数，首次处理和重放同一回执后都应为 1，同时检查终态不变。这个计数断言尚未加入测试。即使只有一行，发布重试仍可能让 Kafka 收到多次投递。</p>
+</details>
 </section>
 <section id="deliveryops" data-name="Docker 与 Kubernetes">
 <h1>从 axes.local 追到监听端口</h1>
@@ -1172,7 +960,7 @@ grep -h '^{' logs/*.jsonl | jq -r --arg id "$trace_id" '
 </section>
 <section id="testing" data-name="按模块读测试">
 <h1>先看断言，再判断测试覆盖了什么</h1>
-<p class="lead">第一遍只做源码练习。把下表每行当作一个猜想，打开对应测试，圈出构造的输入、真实执行的逻辑和没有经过的环节。</p>
+<p class="lead">阅读测试时，先把下面每一项当作一个系统假设，打开对应测试，圈出构造的输入、真实执行的逻辑和没有经过的环节。</p>
 <div class="fold">
 <button class="jump" data-ref="tests:1-3">从主 API 的测试模块切入。route、config、chat 和 runtime 还有文件内测试。</button>
 <button class="jump" data-ref="btest:19-48">直接传 Vec 验证分页，没有执行数据库 SQL。</button>
@@ -1192,9 +980,6 @@ SQLX_OFFLINE=true cargo test --locked -p axes-service-runtime --lib</pre>
 <button class="jump" data-ref="htest:87-140">Redis 实验直接调用处理函数并手工构造 Claims，因此没验证真实的 HTTP 验签。</button>
 <button class="jump" data-ref="test:233-279">订单流程经过真实 Kafka，哪些地方仍然直接调用路由或查询数据库？</button>
 </div>
-<h2>三个可以自己动手的小改动</h2>
-<ol><li><strong>Bakery</strong>　让创建响应返回新行。先写下 201 的 JSON 契约，再改 INSERT 和返回类型。用独立测试库断言编号来自数据库。</li><li><strong>热榜</strong>　新增“查单项分数”。先决定未上榜时返回什么，再查同一个 ZSET，测试缺失、零分、正常分数，检查读取没有刷新 TTL。</li><li><strong>聊天</strong>　给慢端测试加第二个连接。一个队列满载，一个保持畅通。断言正常端收到广播，慢端被取消。再解释为什么这还不能证明多副本聊天可用。</li></ol>
-<p>这些是练习题，尚未修改现有接口。想继续做跨服务开发，回到<a href="#verify">订单通知练习</a>，对比状态留在一个系统中和跨越多个系统时测试范围的变化。</p>
 </section>
 <section id="beyond" data-name="扩展阅读与模式辨析">
 <h1>换条路径，判断应该用什么模式</h1>
@@ -1216,6 +1001,23 @@ SQLX_OFFLINE=true cargo test --locked -p axes-service-runtime --lib</pre>
 <tr><td>什么时候可以只用本地事务？</td><td>所有必要变更都归同一业务模块、能在同一数据库事务完成时，先用本地事务。跨越独立提交点后，再分析消息可靠性与补偿。</td></tr></tbody></table>
 <h2>不看代码，试着讲一遍</h2>
 <p>从 201 开始讲到 Confirmed，指出每个事务提交在哪里。再假设结果消息迟到，讲清谁决定取消、谁执行补偿、为什么能处理乱序，以及哪张表能证明库存真的归还了。</p>
+<h2>分布式后端，接下来学什么？</h2>
+<p>建议先用 P0 解释现有链路怎样从故障恢复，再用 P1 研究跨进程通信与扩容，最后用 P2 研究性能和滚动发布。下面的优先级表示学习顺序，右栏是可以继续验证的问题。</p>
+<table class="roadmap"><thead><tr><th>学习主题</th><th>仓库已做到哪里</th><th>下一步如何验证</th></tr></thead><tbody>
+<tr><td>P0 · Kafka 投递与消费组</td><td><a href="#delivery">发布端</a>逐条等待发送结果。消费端处理后异步提交 offset，失败记录可以<a href="#errors">手动定向重放</a>。</td><td>先推演发送成功但数据库未标记的情况。再对照消费者组重平衡前后的分区归属、提交位置和 Inbox，解释为何可能重复。考虑为死信重放增加范围限制和结果核验。</td></tr>
+<tr><td>P0 · Worker 优雅排空</td><td><a href="#delivery">select! 的取消分支</a>可以让收发循环在批次中间结束。</td><td>画出停止领取、等当前处理结束、等待发送确认、提交已处理位置的顺序。给等待设上限，标出超时退出后哪些工作需要恢复。</td></tr>
+<tr><td>P1 · 同步跨服务调用</td><td><a href="#rpc">Greeter</a> 只有示例服务端，订单流程没有同步 RPC。</td><td>先设计一个只读调用，分配端到端超时预算。再考虑并发限制、带随机抖动的退避和熔断。若改成写操作，先说明请求超时后凭什么安全重试。</td></tr>
+<tr><td>P1 · 多副本与分库</td><td><a href="#rooms">聊天</a>依赖进程内存。本地示例共用 PostgreSQL，业务表分属不同 schema。<code>search_path</code> 决定未限定表名如何解析，访问权限由角色和授权决定。</td><td>画出两个 Pod 的房间与连接表，区分跨实例广播、在线状态与历史存储。再推演一个业务库离线时，另一个库有哪些事务仍能提交。</td></tr>
+<tr><td>P2 · 缓存一致性</td><td><a href="#leaderboard">热榜</a>与<a href="#claim">限领</a>直接在 Redis 维护业务数据。Bakery 查询直接访问数据库。</td><td>假设为 Bakery 加旁路缓存，先推演更新后旧值回填，再讨论失效时机、热点键保护与合并并发回源请求。</td></tr>
+<tr><td>P2 · Schema 演进</td><td>当前用 <code>sql/schema.sql</code> 初始化表，<a href="#deliveryops">镜像构建</a>和清单渲染不会验证新旧程序同时运行。</td><td>以重命名字段为例，按新增兼容列、迁移数据和读写逻辑、再移除旧列的顺序设计版本化迁移。逐步检查旧版本能否回滚。</td></tr>
+</tbody></table>
+<h2>Kafka 参数应该在哪一端查？</h2>
+<p>先看 <a href="https://kafka.apache.org/41/configuration/producer-configs/">Producer 配置</a>中的 <code>acks=all</code> 与 <code>enable.idempotence=true</code>。再看 <a href="https://kafka.apache.org/41/configuration/broker-configs/">Broker 配置</a>中的 <code>min.insync.replicas</code>，并检查目标 topic 是否覆盖了该值。这里只列出学习时需要核对的参数，实际生效值取决于客户端和集群配置。</p>
+<p>例如，生产者要求全部同步副本确认，主题要求至少两个同步副本。只剩一个同步副本时，写入无法成功。再想一步，即使开启生产者幂等，应用重启后重新提交一条 Outbox 记录仍可能产生新的发送，业务去重依旧有用。</p>
+<div class="fold">
+<button class="jump" data-ref="msg:106-119">对照代码，区分生产者显式设置、消费者组配置与需要到集群侧核对的参数。</button>
+<button class="jump" data-ref="lab:155-181">手册已有按 message_id 手动重放的步骤。检查为何需要保留原消息号。</button>
+</div>
 <h2>延伸阅读</h2>
 <p>页面和源码快照可以离线阅读。以下外部资料用于对照概念。</p>
 <ul><li>AWS 的 <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/saga-orchestration.html">Saga 编排</a> 与 <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/saga-choreography.html">Saga 编舞</a>。对照谁协调失败和补偿。</li><li>Microservices.io 的 <a href="https://microservices.io/patterns/data/transactional-outbox.html">Transactional Outbox</a> 与 <a href="https://microservices.io/patterns/communication-style/idempotent-consumer.html">Idempotent Consumer</a>。把文中的问题对应到 Outbox 和 Inbox 两章。</li></ul>

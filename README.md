@@ -2,7 +2,7 @@
 
 这是一个用于学习微服务、Docker 和 Kubernetes 的 Rust workspace。
 
-用浏览器打开本地的 [Axes Rust 后端源码导读](docs/source-guide.html)。从 Axum、JWT、SQLx、Redis、WebSocket 和 gRPC 读到 Kafka、Saga、可观测性与部署。每章标出文件和行号，另有四个可下载的 Rust 练习，附测试、提示和参考实现。离线阅读和单文件练习无需启动数据库、Kafka 或 Collector。
+用浏览器打开本地的 [Axes 后端源码学习与复习导读](docs/source-guide.html)。从 Axum、JWT、SQLx、Redis、WebSocket 和 gRPC 读到 Kafka、Saga、可观测性与部署。按文件和行号查看源码，展开「Rust 实现解析」复习所有权、泛型和异步执行，再用四种订单场景检验自己的判断。离线阅读与推演无需启动数据库、Kafka 或 Collector。
 
 ## 先跑一笔订单
 
